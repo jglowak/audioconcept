@@ -44,7 +44,7 @@ Bloquea `?` (URLs con parámetros), `/?s=`, `wp-admin`, plugins y temas, más re
 
 Importante:
 - **Respetar los slugs tal cual**, aunque no coincidan con el nombre (ej. "Monitor Audio Silver FX 7G" usa `monitor-audio-fx-7g`). Importar el slug desde WordPress, nunca regenerarlo desde el título.
-- **Barra final siempre**: `trailingSlash: 'always'` en Astro y 301 de la versión sin barra a la versión con barra.
+- **Barra final siempre**: 301 de la versión sin barra a la versión con barra por middleware (`trailingSlash: 'always'` de Astro rompe el admin de EmDash).
 - 54 marcas visibles en el menú (arcam … wiim). Categorías padre: `hi-fi-stereo`, `home-theater`, `bafles`, `accesorios`, `video`.
 - `auriculares` aparece bajo `hi-fi-stereo` y bajo `accesorios`. En WooCommerce un slug es único, así que es una sola categoría enlazada en dos menús. Verificar su URL real (con qué padre) y usar solo esa.
 
