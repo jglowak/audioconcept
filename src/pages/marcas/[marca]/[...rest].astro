@@ -1,0 +1,33 @@
+---
+/** Página de marca: productos de la marca en el orden manual por defecto. */
+import { decodeSlug, getTerm } from "emdash";
+import Base from "../../../layouts/Base.astro";
+import Listado from "../../../components/Listado.astro";
+import { getAjustes, getProductos, setCache } from "../../../lib/catalogo";
+import { parsePagina } from "../../../lib/rutas";
+
+const slug = decodeSlug(Astro.params.marca);
+const pagina = parsePagina(Astro.params.rest);
+const marca = slug ? await getTerm("marca", slug) : null;
+if (!marca || pagina === null) return Astro.rewrite("/404/");
+
+const [{ productos, cacheHints }, ajustes] = await Promise.all([getProductos(), getAjustes()]);
+setCache(Astro, cacheHints);
+const deLaMarca = productos.filter((p) => p.marcas.some((m) => m.slug === marca.slug));
+const base = `/marcas/${marca.slug}/`;
+const canonical = new URL(pagina === 1 ? base : `${base}page/${pagina}/`, Astro.site ?? Astro.url).href;
+const descripcion = (marca as { description?: string }).description;
+---
+
+<Base title={pagina > 1 ? `${marca.label} – Página ${pagina}` : marca.label} description={descripcion} canonical={canonical}>
+	<h1>{marca.label}</h1>
+	{descripcion && <p>{descripcion}</p>}
+	<Listado
+		productos={deLaMarca}
+		base={base}
+		pagina={pagina}
+		cotizacion={ajustes.cotizacion}
+		mostrarPrecios={ajustes.mostrarPrecios}
+		filtroMarca={false}
+	/>
+</Base>

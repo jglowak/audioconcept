@@ -1,0 +1,83 @@
+---
+import { decodeSlug, getEmDashEntry, getEntryTerms, getSeoMeta, getSiteSettings } from "emdash";
+import { Image, PortableText } from "emdash/ui";
+import Base from "../../layouts/Base.astro";
+import { getAjustes } from "../../lib/catalogo";
+import { formatearPrecio } from "../../lib/orden-front";
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404/");
+
+const { entry, error, cacheHint } = await getEmDashEntry("productos", slug);
+if (error) throw error;
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+if (!entry) return Astro.rewrite("/404/");
+
+const d = entry.data as Record<string, any>;
+const [marcas, ajustes, settings] = await Promise.all([
+	getEntryTerms("productos", d.id, "marca"),
+	getAjustes(),
+	getSiteSettings(),
+]);
+
+const path = `/producto/${entry.id}/`;
+const site = (Astro.site ?? Astro.url).origin;
+const seo = getSeoMeta(entry, { siteTitle: settings?.title ?? "Audioconcept", siteUrl: site, path });
+const imagenUrl = d.imagen?.src ? new URL(d.imagen.src, site).href : undefined;
+
+// Schema.org Product con la moneda que eligió el dueño para este producto.
+const jsonLd = {
+	"@context": "https://schema.org",
+	"@type": "Product",
+	name: d.title,
+	...(imagenUrl ? { image: imagenUrl } : {}),
+	...(d.descripcion_corta ? { description: d.descripcion_corta } : {}),
+	...(d.sku ? { sku: d.sku } : {}),
+	...(marcas[0] ? { brand: { "@type": "Brand", name: marcas[0].label } } : {}),
+	...(typeof d.precio === "number" && ajustes.mostrarPrecios
+		? {
+				offers: {
+					"@type": "Offer",
+					url: new URL(path, site).href,
+					price: d.precio,
+					priceCurrency: d.moneda === "ARS" ? "ARS" : "USD",
+					availability:
+						d.estado_stock === "sin_stock" ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+				},
+			}
+		: {}),
+};
+---
+
+<Base
+	title={seo.title}
+	pageTitle={seo.ogTitle}
+	description={seo.description ?? d.descripcion_corta}
+	canonical={seo.canonical ?? new URL(path, site).href}
+	image={imagenUrl}
+	content={{ collection: "productos", id: d.id, slug: entry.id }}
+>
+	<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+	<article class="producto">
+		<div class="galeria">
+			{d.imagen && <Image image={d.imagen} alt={d.imagen.alt || d.title} />}
+			{(d.galeria ?? []).map((g: any) => g?.imagen && <Image image={g.imagen} alt={g.imagen.alt || d.title} />)}
+		</div>
+		<div>
+			{marcas[0] && <a class="marca" href={`/marcas/${marcas[0].slug}/`}>{marcas[0].label}</a>}
+			<h1 {...entry.edit.title}>{d.title}</h1>
+			{
+				ajustes.mostrarPrecios && (
+					<p class="precio">
+						{typeof d.precio_anterior === "number" && <del>{formatearPrecio(d.precio_anterior, d.moneda)}</del>}
+						{formatearPrecio(d.precio, d.moneda)}
+					</p>
+				)
+			}
+			{d.estado_stock === "sin_stock" && <p class="stock">Sin stock</p>}
+			{d.descripcion_corta && <p>{d.descripcion_corta}</p>}
+			{d.sku && <p class="sku">SKU: {d.sku}</p>}
+		</div>
+		{d.descripcion && <div class="descripcion"><PortableText value={d.descripcion} /></div>}
+	</article>
+</Base>

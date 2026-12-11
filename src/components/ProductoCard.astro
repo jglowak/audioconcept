@@ -1,0 +1,28 @@
+---
+import { Image } from "emdash/ui";
+import type { Producto } from "../lib/catalogo";
+import { formatearPrecio } from "../lib/orden-front";
+
+interface Props {
+	producto: Producto;
+	mostrarPrecio: boolean;
+}
+const { producto: p, mostrarPrecio } = Astro.props;
+---
+
+<li class="card">
+	<a href={`/producto/${p.slug}/`}>
+		{p.imagen ? <Image image={p.imagen} alt={p.imagen.alt || p.titulo} /> : <div class="placeholder" />}
+		{p.marcas[0] && <span class="marca">{p.marcas[0].label}</span>}
+		<h3>{p.titulo}</h3>
+		{
+			mostrarPrecio && (
+				<p class="precio">
+					{p.precioAnterior !== null && <del>{formatearPrecio(p.precioAnterior, p.moneda)}</del>}
+					{formatearPrecio(p.precio, p.moneda)}
+				</p>
+			)
+		}
+		{p.estadoStock === "sin_stock" && <span class="stock">Sin stock</span>}
+	</a>
+</li>

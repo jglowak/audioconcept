@@ -1,0 +1,19 @@
+/* Estilos mínimos y provisorios: el diseño final se define aparte. */
+:root { --texto: #1a1a1a; --suave: #666; --acento: #b3121a; font-family: system-ui, sans-serif; color: var(--texto); }
+body { margin: 0; }
+header nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 1rem 2rem; border-bottom: 1px solid #eee; }
+main { max-width: 1200px; margin: 0 auto; padding: 1.5rem 2rem; }
+a { color: inherit; }
+.grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.5rem; }
+.card a { text-decoration: none; display: block; }
+.card img, .card .placeholder { width: 100%; aspect-ratio: 1; object-fit: contain; background: #f6f6f6; }
+.card h3 { font-size: 1rem; margin: .5rem 0 .25rem; }
+.marca { font-size: .75rem; text-transform: uppercase; color: var(--suave); }
+.precio { font-weight: 600; color: var(--acento); }
+.precio del { color: var(--suave); font-weight: 400; margin-right: .5rem; }
+.stock { font-size: .8rem; color: var(--suave); }
+.filtros { display: flex; gap: 1rem; margin-bottom: 1.5rem; }
+.paginacion { display: flex; gap: .5rem; margin-top: 2rem; }
+.producto { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+.producto .descripcion { grid-column: 1 / -1; }
+@media (max-width: 700px) { .producto { grid-template-columns: 1fr; } }

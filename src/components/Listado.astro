@@ -1,0 +1,84 @@
+---
+/**
+ * Listado de productos con orden (orderby) y filtro por marca (marca), paginado
+ * en {base}page/{n}/ como WooCommerce. El orden por defecto es el manual.
+ */
+import type { Producto } from "../lib/catalogo";
+import { ORDENES, ordenar, paginar, parseOrden } from "../lib/orden-front";
+import ProductoCard from "./ProductoCard.astro";
+
+interface Props {
+	productos: Producto[];
+	/** URL base del listado, con barra final. Ej: "/productos/" */
+	base: string;
+	pagina: number;
+	cotizacion: number;
+	mostrarPrecios: boolean;
+	/** Mostrar el filtro de marcas (no tiene sentido dentro de una página de marca). */
+	filtroMarca?: boolean;
+}
+
+const { productos, base, pagina, cotizacion, mostrarPrecios, filtroMarca = true } = Astro.props;
+const orden = parseOrden(Astro.url.searchParams.get("orderby"));
+const marca = filtroMarca ? Astro.url.searchParams.get("marca") || "" : "";
+
+const marcasDisponibles = [
+	...new Map(productos.flatMap((p) => p.marcas).map((m) => [m.slug, m])).values(),
+].sort((a, b) => a.label.localeCompare(b.label, "es"));
+
+const filtrados = marca ? productos.filter((p) => p.marcas.some((m) => m.slug === marca)) : productos;
+const { items, total } = paginar(ordenar(filtrados, orden, cotizacion), pagina);
+
+const qs = new URLSearchParams();
+if (orden !== "menu_order") qs.set("orderby", orden);
+if (marca) qs.set("marca", marca);
+const query = qs.toString() ? `?${qs}` : "";
+const urlPagina = (n: number) => (n === 1 ? base : `${base}page/${n}/`) + query;
+---
+
+<form method="get" action={base} class="filtros">
+	{
+		filtroMarca && marcasDisponibles.length > 1 && (
+			<label>
+				Marca
+				<select name="marca" onchange="this.form.submit()">
+					<option value="">Todas</option>
+					{marcasDisponibles.map((m) => (
+						<option value={m.slug} selected={m.slug === marca}>
+							{m.label}
+						</option>
+					))}
+				</select>
+			</label>
+		)
+	}
+	<label>
+		Ordenar
+		<select name="orderby" onchange="this.form.submit()">
+			{ORDENES.map((o) => <option value={o.value} selected={o.value === orden}>{o.label}</option>)}
+		</select>
+	</label>
+	<noscript><button type="submit">Aplicar</button></noscript>
+</form>
+
+{
+	items.length === 0 ? (
+		<p>No hay productos para mostrar.</p>
+	) : (
+		<ul class="grid">
+			{items.map((p) => <ProductoCard producto={p} mostrarPrecio={mostrarPrecios} />)}
+		</ul>
+	)
+}
+
+{
+	total > 1 && (
+		<nav aria-label="Paginación" class="paginacion">
+			{pagina > 1 && <a href={urlPagina(pagina - 1)} rel="prev">← Anterior</a>}
+			{Array.from({ length: total }, (_, i) => i + 1).map((n) =>
+				n === pagina ? <span aria-current="page">{n}</span> : <a href={urlPagina(n)}>{n}</a>,
+			)}
+			{pagina < total && <a href={urlPagina(pagina + 1)} rel="next">Siguiente →</a>}
+		</nav>
+	)
+}

@@ -1,0 +1,332 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"meta": {
+		"name": "Audioconcept",
+		"description": "Catálogo de audio Hi-Fi y Home Theater",
+		"author": "Audioconcept"
+	},
+	"settings": {
+		"title": "Audioconcept",
+		"tagline": "Audio Hi-Fi y Home Theater"
+	},
+	"collections": [
+		{
+			"slug": "productos",
+			"label": "Productos",
+			"labelSingular": "Producto",
+			"urlPattern": "/producto/{slug}/",
+			"supports": [
+				"search",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Nombre",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "precio",
+					"label": "Precio",
+					"type": "number"
+				},
+				{
+					"slug": "moneda",
+					"label": "Moneda",
+					"type": "select",
+					"validation": {
+						"options": [
+							"USD",
+							"ARS"
+						]
+					},
+					"defaultValue": "USD"
+				},
+				{
+					"slug": "precio_anterior",
+					"label": "Precio anterior (tachado)",
+					"type": "number"
+				},
+				{
+					"slug": "estado_stock",
+					"label": "Stock",
+					"type": "select",
+					"validation": {
+						"options": [
+							"disponible",
+							"sin_stock",
+							"consultar"
+						]
+					},
+					"defaultValue": "disponible"
+				},
+				{
+					"slug": "destacado",
+					"label": "Destacado en la home",
+					"type": "boolean",
+					"indexed": true
+				},
+				{
+					"slug": "orden",
+					"label": "Orden manual (se edita en Plugins → Orden del catálogo)",
+					"type": "integer",
+					"indexed": true
+				},
+				{
+					"slug": "sku",
+					"label": "SKU",
+					"type": "string"
+				},
+				{
+					"slug": "imagen",
+					"label": "Imagen principal",
+					"type": "image"
+				},
+				{
+					"slug": "galeria",
+					"label": "Galería",
+					"type": "repeater",
+					"validation": {
+						"subFields": [
+							{
+								"slug": "imagen",
+								"label": "Imagen",
+								"type": "image",
+								"required": true
+							}
+						]
+					}
+				},
+				{
+					"slug": "descripcion_corta",
+					"label": "Descripción corta",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "descripcion",
+					"label": "Descripción",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "pages",
+			"label": "Páginas",
+			"labelSingular": "Página",
+			"urlPattern": "/{slug}/",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Título",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "content",
+					"label": "Contenido",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "ajustes",
+			"label": "Ajustes de tienda",
+			"labelSingular": "Ajuste",
+			"supports": [],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Nombre",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "cotizacion",
+					"label": "Cotización (ARS por 1 USD), solo para ordenar por precio",
+					"type": "number"
+				},
+				{
+					"slug": "mostrar_precios",
+					"label": "Mostrar precios",
+					"type": "boolean",
+					"defaultValue": true
+				}
+			]
+		}
+	],
+	"taxonomies": [
+		{
+			"name": "marca",
+			"label": "Marcas",
+			"labelSingular": "Marca",
+			"hierarchical": false,
+			"collections": [
+				"productos"
+			],
+			"terms": [
+				{
+					"slug": "argon-audio",
+					"label": "Argon Audio"
+				},
+				{
+					"slug": "quad",
+					"label": "QUAD"
+				}
+			]
+		},
+		{
+			"name": "categoria",
+			"label": "Categorías",
+			"labelSingular": "Categoría",
+			"hierarchical": true,
+			"collections": [
+				"productos"
+			],
+			"terms": [
+				{
+					"slug": "hi-fi-stereo",
+					"label": "Hi-Fi Stereo"
+				},
+				{
+					"slug": "amplificadores-integrados",
+					"label": "Amplificadores integrados",
+					"parent": "hi-fi-stereo"
+				}
+			]
+		}
+	],
+	"menus": [
+		{
+			"name": "primary",
+			"label": "Menú principal",
+			"items": [
+				{
+					"type": "custom",
+					"label": "Inicio",
+					"url": "/"
+				},
+				{
+					"type": "custom",
+					"label": "Nosotros",
+					"url": "/nosotros/"
+				},
+				{
+					"type": "custom",
+					"label": "Productos",
+					"url": "/productos/"
+				},
+				{
+					"type": "custom",
+					"label": "Marcas",
+					"url": "/marcas/"
+				},
+				{
+					"type": "custom",
+					"label": "Servicios",
+					"url": "/servicios/"
+				},
+				{
+					"type": "custom",
+					"label": "Contacto",
+					"url": "/contacto/"
+				}
+			]
+		}
+	],
+	"content": {
+		"ajustes": [
+			{
+				"id": "tienda",
+				"slug": "tienda",
+				"status": "published",
+				"data": {
+					"title": "Tienda",
+					"cotizacion": 1450,
+					"mostrar_precios": true
+				}
+			}
+		],
+		"pages": [
+			{
+				"id": "nosotros",
+				"slug": "nosotros",
+				"status": "published",
+				"data": {
+					"title": "Nosotros",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"_key": "n0",
+							"children": [
+								{
+									"_type": "span",
+									"text": "Contenido de ejemplo.",
+									"_key": "n0s"
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"productos": [
+			{
+				"id": "quad-3",
+				"slug": "quad-3",
+				"status": "published",
+				"data": {
+					"title": "QUAD 3",
+					"precio": 2200,
+					"moneda": "USD",
+					"destacado": true,
+					"orden": 10,
+					"estado_stock": "disponible"
+				},
+				"taxonomies": {
+					"marca": [
+						"quad"
+					],
+					"categoria": [
+						"amplificadores-integrados"
+					]
+				}
+			},
+			{
+				"id": "argon-audio-forte-a55-mk2",
+				"slug": "argon-audio-forte-a55-mk2",
+				"status": "published",
+				"data": {
+					"title": "Argon Audio Forte A55 MK2",
+					"precio": 3670,
+					"moneda": "USD",
+					"destacado": true,
+					"orden": 20,
+					"estado_stock": "disponible"
+				},
+				"taxonomies": {
+					"marca": [
+						"argon-audio"
+					],
+					"categoria": [
+						"amplificadores-integrados"
+					]
+				}
+			}
+		]
+	}
+}

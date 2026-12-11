@@ -1,0 +1,18 @@
+{
+	"name": "@audioconcept/plugin-catalogo",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Orden manual (drag and drop) del catálogo de productos",
+	"type": "module",
+	"main": "src/descriptor.ts",
+	"exports": {
+		".": "./src/descriptor.ts",
+		"./plugin": "./src/index.ts",
+		"./orden": "./src/orden.ts",
+		"./admin": "./src/admin.tsx"
+	},
+	"peerDependencies": {
+		"emdash": ">=1.7.0",
+		"react": "^19.0.0"
+	}
+}

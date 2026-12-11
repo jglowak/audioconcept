@@ -1,0 +1,21 @@
+---
+import Base from "../layouts/Base.astro";
+import ProductoCard from "../components/ProductoCard.astro";
+import { getAjustes, getProductos, setCache } from "../lib/catalogo";
+import { ordenar } from "../lib/orden-front";
+
+const [{ productos, cacheHints }, ajustes] = await Promise.all([getProductos(), getAjustes()]);
+setCache(Astro, cacheHints);
+// Destacados de la home: siempre en el orden manual.
+const destacados = ordenar(productos.filter((p) => p.destacado), "menu_order", ajustes.cotizacion).slice(0, 12);
+---
+
+<Base title="Audioconcept" canonical={new URL("/", Astro.site ?? Astro.url).href}>
+	<section>
+		<h2>Destacados</h2>
+		<ul class="grid">
+			{destacados.map((p) => <ProductoCard producto={p} mostrarPrecio={ajustes.mostrarPrecios} />)}
+		</ul>
+		<p><a href="/productos/">Ver todos los productos</a></p>
+	</section>
+</Base>

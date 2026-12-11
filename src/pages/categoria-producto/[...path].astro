@@ -1,0 +1,45 @@
+---
+/** /categoria-producto/{padre}/{hija}/ (+ /page/{n}/), incluye productos de subcategorías. */
+import { getTaxonomyTermsWithCacheHint, getTermsForEntries } from "emdash";
+import Base from "../../layouts/Base.astro";
+import Listado from "../../components/Listado.astro";
+import { getAjustes, getProductos, setCache } from "../../lib/catalogo";
+import { parseCategoria } from "../../lib/rutas";
+
+const ruta = parseCategoria(Astro.params.path);
+if (!ruta) return Astro.rewrite("/404/");
+
+interface Nodo { slug: string; label: string; description?: string; children?: Nodo[] }
+const { data: arbol, cacheHint } = await getTaxonomyTermsWithCacheHint("categoria");
+
+// Recorre el árbol siguiendo los segmentos de la URL.
+let nivel = arbol as Nodo[];
+let termino: Nodo | undefined;
+for (const seg of ruta.segmentos) {
+	termino = nivel.find((t) => t.slug === seg);
+	if (!termino) return Astro.rewrite("/404/");
+	nivel = termino.children ?? [];
+}
+const slugs = new Set<string>();
+const juntar = (n: Nodo) => { slugs.add(n.slug); n.children?.forEach(juntar); };
+juntar(termino!);
+
+const [{ productos, cacheHints }, ajustes] = await Promise.all([getProductos(), getAjustes()]);
+setCache(Astro, [cacheHint, ...cacheHints]);
+const cats = await getTermsForEntries("productos", productos.map((p) => p.id), "categoria");
+const enCategoria = productos.filter((p) => (cats.get(p.id) ?? []).some((t) => slugs.has(t.slug)));
+
+const base = `/categoria-producto/${ruta.segmentos.join("/")}/`;
+const canonical = new URL(ruta.pagina === 1 ? base : `${base}page/${ruta.pagina}/`, Astro.site ?? Astro.url).href;
+---
+
+<Base title={termino!.label} description={termino!.description} canonical={canonical}>
+	<h1>{termino!.label}</h1>
+	<Listado
+		productos={enCategoria}
+		base={base}
+		pagina={ruta.pagina}
+		cotizacion={ajustes.cotizacion}
+		mostrarPrecios={ajustes.mostrarPrecios}
+	/>
+</Base>
