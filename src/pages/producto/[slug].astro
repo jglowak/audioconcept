@@ -4,6 +4,7 @@ import { Image, PortableText } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
 import { getAjustes } from "../../lib/catalogo";
 import { formatearPrecio } from "../../lib/orden-front";
+import { textoDePortableText } from "../../lib/texto";
 
 const slug = decodeSlug(Astro.params.slug);
 if (!slug) return Astro.rewrite("/404/");
@@ -22,7 +23,8 @@ const [marcas, ajustes, settings] = await Promise.all([
 
 const path = `/producto/${entry.id}/`;
 const site = (Astro.site ?? Astro.url).origin;
-const seo = getSeoMeta(entry, { siteTitle: settings?.title ?? "Audioconcept", siteUrl: site, path });
+const seo = getSeoMeta(entry, { siteTitle: settings?.title ?? "Audioconcept", siteUrl: site, path, titleSeparator: " - " });
+const resumen = textoDePortableText(d.descripcion_corta) || textoDePortableText(d.descripcion);
 const imagenUrl = d.imagen?.src ? new URL(d.imagen.src, site).href : undefined;
 
 // Schema.org Product con la moneda que eligió el dueño para este producto.
@@ -31,7 +33,7 @@ const jsonLd = {
 	"@type": "Product",
 	name: d.title,
 	...(imagenUrl ? { image: imagenUrl } : {}),
-	...(d.descripcion_corta ? { description: d.descripcion_corta } : {}),
+	...(resumen ? { description: resumen } : {}),
 	...(d.sku ? { sku: d.sku } : {}),
 	...(marcas[0] ? { brand: { "@type": "Brand", name: marcas[0].label } } : {}),
 	...(typeof d.precio === "number" && ajustes.mostrarPrecios
@@ -52,7 +54,7 @@ const jsonLd = {
 <Base
 	title={seo.title}
 	pageTitle={seo.ogTitle}
-	description={seo.description ?? d.descripcion_corta}
+	description={seo.description ?? resumen}
 	canonical={seo.canonical ?? new URL(path, site).href}
 	image={imagenUrl}
 	content={{ collection: "productos", id: d.id, slug: entry.id }}
@@ -75,7 +77,7 @@ const jsonLd = {
 				)
 			}
 			{d.estado_stock === "sin_stock" && <p class="stock">Sin stock</p>}
-			{d.descripcion_corta && <p>{d.descripcion_corta}</p>}
+			{Array.isArray(d.descripcion_corta) && <div class="resumen"><PortableText value={d.descripcion_corta} /></div>}
 			{d.sku && <p class="sku">SKU: {d.sku}</p>}
 		</div>
 		{d.descripcion && <div class="descripcion"><PortableText value={d.descripcion} /></div>}

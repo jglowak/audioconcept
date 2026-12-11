@@ -17,3 +17,6 @@ a { color: inherit; }
 .producto { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
 .producto .descripcion { grid-column: 1 / -1; }
 @media (max-width: 700px) { .producto { grid-template-columns: 1fr; } }
+.marcas { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; }
+.marcas a { display: flex; align-items: center; justify-content: center; min-height: 80px; border: 1px solid #eee; text-decoration: none; }
+.marcas img { max-width: 130px; height: auto; }

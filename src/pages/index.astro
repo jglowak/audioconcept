@@ -7,7 +7,9 @@ import { ordenar } from "../lib/orden-front";
 const [{ productos, cacheHints }, ajustes] = await Promise.all([getProductos(), getAjustes()]);
 setCache(Astro, cacheHints);
 // Destacados de la home: siempre en el orden manual.
-const destacados = ordenar(productos.filter((p) => p.destacado), "menu_order", ajustes.cotizacion).slice(0, 12);
+const marcados = productos.filter((p) => p.destacado);
+// Si no hay ninguno marcado como destacado, se muestran los primeros del orden manual.
+const destacados = ordenar(marcados.length ? marcados : productos, "menu_order", ajustes.cotizacion).slice(0, 12);
 ---
 
 <Base title="Audioconcept" canonical={new URL("/", Astro.site ?? Astro.url).href}>

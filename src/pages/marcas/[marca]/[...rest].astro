@@ -5,6 +5,7 @@ import Base from "../../../layouts/Base.astro";
 import Listado from "../../../components/Listado.astro";
 import { getAjustes, getProductos, setCache } from "../../../lib/catalogo";
 import { parsePagina } from "../../../lib/rutas";
+import { textoPlano } from "../../../lib/texto";
 
 const slug = decodeSlug(Astro.params.marca);
 const pagina = parsePagina(Astro.params.rest);
@@ -19,9 +20,9 @@ const canonical = new URL(pagina === 1 ? base : `${base}page/${pagina}/`, Astro.
 const descripcion = (marca as { description?: string }).description;
 ---
 
-<Base title={pagina > 1 ? `${marca.label} – Página ${pagina}` : marca.label} description={descripcion} canonical={canonical}>
+<Base title={pagina > 1 ? `${marca.label} – Página ${pagina}` : marca.label} description={descripcion ? textoPlano(descripcion).slice(0, 160) : undefined} canonical={canonical}>
 	<h1>{marca.label}</h1>
-	{descripcion && <p>{descripcion}</p>}
+	{descripcion && <div class="descripcion-marca" set:html={descripcion} />}
 	<Listado
 		productos={deLaMarca}
 		base={base}
