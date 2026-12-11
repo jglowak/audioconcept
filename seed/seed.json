@@ -103,7 +103,7 @@
 				{
 					"slug": "descripcion_corta",
 					"label": "Descripción corta",
-					"type": "text",
+					"type": "portableText",
 					"searchable": true
 				},
 				{
@@ -177,16 +177,7 @@
 			"collections": [
 				"productos"
 			],
-			"terms": [
-				{
-					"slug": "argon-audio",
-					"label": "Argon Audio"
-				},
-				{
-					"slug": "quad",
-					"label": "QUAD"
-				}
-			]
+			"terms": []
 		},
 		{
 			"name": "categoria",
@@ -196,17 +187,7 @@
 			"collections": [
 				"productos"
 			],
-			"terms": [
-				{
-					"slug": "hi-fi-stereo",
-					"label": "Hi-Fi Stereo"
-				},
-				{
-					"slug": "amplificadores-integrados",
-					"label": "Amplificadores integrados",
-					"parent": "hi-fi-stereo"
-				}
-			]
+			"terms": []
 		}
 	],
 	"menus": [
@@ -257,74 +238,6 @@
 					"title": "Tienda",
 					"cotizacion": 1450,
 					"mostrar_precios": true
-				}
-			}
-		],
-		"pages": [
-			{
-				"id": "nosotros",
-				"slug": "nosotros",
-				"status": "published",
-				"data": {
-					"title": "Nosotros",
-					"content": [
-						{
-							"_type": "block",
-							"style": "normal",
-							"_key": "n0",
-							"children": [
-								{
-									"_type": "span",
-									"text": "Contenido de ejemplo.",
-									"_key": "n0s"
-								}
-							]
-						}
-					]
-				}
-			}
-		],
-		"productos": [
-			{
-				"id": "quad-3",
-				"slug": "quad-3",
-				"status": "published",
-				"data": {
-					"title": "QUAD 3",
-					"precio": 2200,
-					"moneda": "USD",
-					"destacado": true,
-					"orden": 10,
-					"estado_stock": "disponible"
-				},
-				"taxonomies": {
-					"marca": [
-						"quad"
-					],
-					"categoria": [
-						"amplificadores-integrados"
-					]
-				}
-			},
-			{
-				"id": "argon-audio-forte-a55-mk2",
-				"slug": "argon-audio-forte-a55-mk2",
-				"status": "published",
-				"data": {
-					"title": "Argon Audio Forte A55 MK2",
-					"precio": 3670,
-					"moneda": "USD",
-					"destacado": true,
-					"orden": 20,
-					"estado_stock": "disponible"
-				},
-				"taxonomies": {
-					"marca": [
-						"argon-audio"
-					],
-					"categoria": [
-						"amplificadores-integrados"
-					]
 				}
 			}
 		]

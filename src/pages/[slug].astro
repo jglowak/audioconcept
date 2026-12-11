@@ -23,6 +23,7 @@ const { siteTitle } = resolveStarterSiteIdentity(await getSiteSettings());
 const seo = getSeoMeta(page, {
 	siteTitle,
 	siteUrl: Astro.url.origin,
+	titleSeparator: " - ",
 	path: `/${slug}/`,
 });
 ---

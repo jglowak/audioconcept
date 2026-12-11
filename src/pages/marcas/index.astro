@@ -1,6 +1,7 @@
 ---
 import { getTaxonomyTermsWithCacheHint } from "emdash";
 import Base from "../../layouts/Base.astro";
+import logos from "../../data/marcas-logos.json";
 
 const { data: marcas, cacheHint } = await getTaxonomyTermsWithCacheHint("marca", { includeCounts: true });
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
@@ -10,6 +11,17 @@ const lista = [...marcas].sort((a, b) => a.label.localeCompare(b.label, "es"));
 <Base title="Marcas" canonical={new URL("/marcas/", Astro.site ?? Astro.url).href}>
 	<h1>Marcas</h1>
 	<ul class="marcas">
-		{lista.map((m) => <li><a href={`/marcas/${m.slug}/`}>{m.label}</a></li>)}
+		{
+			lista.map((m) => {
+				const logo = (logos as Record<string, string>)[m.slug];
+				return (
+					<li>
+						<a href={`/marcas/${m.slug}/`}>
+							{logo ? <img src={logo} alt={m.label} loading="lazy" width="130" /> : m.label}
+						</a>
+					</li>
+				);
+			})
+		}
 	</ul>
 </Base>
