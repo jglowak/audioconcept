@@ -4,6 +4,8 @@
 	"main": "./src/worker.ts",
 	"compatibility_date": "2026-02-24",
 	"compatibility_flags": ["nodejs_compat"],
+	// Workers Cache: guarda las respuestas públicas según Cloudflare-CDN-Cache-Control (Astro route cache).
+	"cache": { "enabled": true },
 	"d1_databases": [
 		{
 			"binding": "DB",
