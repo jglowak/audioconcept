@@ -1,9 +1,9 @@
 ---
 /** /categoria-producto/{padre}/{hija}/ (+ /page/{n}/), incluye productos de subcategorías. */
-import { getTaxonomyTermsWithCacheHint, getTermsForEntries } from "emdash";
+import { getTaxonomyTermsWithCacheHint } from "emdash";
 import Base from "../../layouts/Base.astro";
 import Listado from "../../components/Listado.astro";
-import { getAjustes, getProductos, setCache } from "../../lib/catalogo";
+import { getAjustes, getProductos, getTerminosPorProducto, setCache } from "../../lib/catalogo";
 import { parseCategoria } from "../../lib/rutas";
 
 const ruta = parseCategoria(Astro.params.path);
@@ -24,9 +24,12 @@ const slugs = new Set<string>();
 const juntar = (n: Nodo) => { slugs.add(n.slug); n.children?.forEach(juntar); };
 juntar(termino!);
 
-const [{ productos, cacheHints }, ajustes] = await Promise.all([getProductos(), getAjustes()]);
+const [{ productos, cacheHints }, ajustes, cats] = await Promise.all([
+	getProductos(),
+	getAjustes(),
+	getTerminosPorProducto("categoria"),
+]);
 setCache(Astro, [cacheHint, ...cacheHints]);
-const cats = await getTermsForEntries("productos", productos.map((p) => p.id), "categoria");
 const enCategoria = productos.filter((p) => (cats.get(p.id) ?? []).some((t) => slugs.has(t.slug)));
 
 const base = `/categoria-producto/${ruta.segmentos.join("/")}/`;
