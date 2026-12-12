@@ -4,12 +4,15 @@ Sirve cuando `emdash site import` no puede correr en producción (p. ej. plan Fr
 cada paso del análisis supera el límite de CPU y da error 1102). Se importa el paquete en el
 sitio local (`npm run dev`) y luego se vuelca con este script:
 
-    python3 -I scripts/wp-import/volcar-contenido-d1.py local.sqlite salida.sql
+    python3 -I scripts/wp-import/volcar-contenido-d1.py local.sqlite salida.sql [ID_LOCAL=ID_PROD ...]
     npx wrangler d1 execute audioconcept --remote --file salida.sql
 
 Copia esquema de contenido (colecciones, campos, taxonomías, menús), entradas, revisiones,
 términos y la opción de título/descripción. No toca usuarios, sesiones, credenciales ni
 configuración del sitio de producción. Los índices de búsqueda se rellenan solos por triggers.
+
+Los triggers de producción (uso de medios) tienen fijos los ids de sus colecciones, así que hay
+que mapear cada id de colección local al de producción (`select id, slug from _emdash_collections`).
 """
 import sqlite3
 import sys
@@ -42,7 +45,7 @@ def lit(v):
     return "'" + str(v).replace("'", "''") + "'"
 
 
-def main(origen, destino):
+def main(origen, destino, mapa):
     c = sqlite3.connect(origen)
     out = open(destino, "w", encoding="utf-8")
     out.write("PRAGMA defer_foreign_keys = on;\n")
@@ -52,7 +55,10 @@ def main(origen, destino):
         cols = [r[1] for r in c.execute(f'PRAGMA table_info("{t}")')]
         lista = ", ".join(f'"{x}"' for x in cols)
         for fila in c.execute(f'SELECT {lista} FROM "{t}"'):
-            out.write(f'INSERT INTO "{t}" ({lista}) VALUES ({", ".join(lit(v) for v in fila)});\n')
+            linea = f'INSERT INTO "{t}" ({lista}) VALUES ({", ".join(lit(v) for v in fila)});\n'
+            for viejo, nuevo in mapa.items():
+                linea = linea.replace(viejo, nuevo)
+            out.write(linea)
     for k in OPCIONES:
         r = c.execute("SELECT value FROM options WHERE name = ?", (k,)).fetchone()
         if r:
@@ -64,4 +70,4 @@ def main(origen, destino):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], dict(a.split("=", 1) for a in sys.argv[3:]))
