@@ -1,4 +1,5 @@
 import cloudflare from "@astrojs/cloudflare";
+import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import react from "@astrojs/react";
 import { catalogoPlugin } from "@audioconcept/plugin-catalogo";
 import { d1, r2 } from "@emdash-cms/cloudflare";
@@ -10,6 +11,9 @@ export default defineConfig({
 	output: "server",
 	trailingSlash: "ignore", // ver src/middleware.ts
 	adapter: cloudflare(),
+	// Caché de páginas en el Worker (Workers Cache, "cache.enabled" en wrangler.jsonc).
+	// Las páginas registran tags de EmDash y el admin los purga al publicar: ver src/layouts/Base.astro.
+	cache: { provider: cacheCloudflare() },
 	image: {
 		layout: "constrained",
 		responsiveStyles: true,
