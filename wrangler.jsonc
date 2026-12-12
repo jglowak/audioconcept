@@ -6,10 +6,15 @@
 	"compatibility_flags": ["nodejs_compat"],
 	// Workers Cache: guarda las respuestas públicas según Cloudflare-CDN-Cache-Control (Astro route cache).
 	"cache": { "enabled": true },
+	// Correr el Worker junto a la base (D1 en enam ≈ aws:us-east-1): las ~9 consultas por página
+	// pasan a ser locales y el visitante paga un solo viaje. La caché sigue sirviendo desde el borde.
+	"placement": { "region": "aws:us-east-1" },
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_name": "audioconcept",
+			// Base en EE.UU. este (enam), más cerca de Argentina. La original "audioconcept" (Europa) queda de respaldo.
+			"database_name": "audioconcept-us",
+			"database_id": "102cb2fd-70c7-4f34-bb32-67e213b58e0e",
 		},
 	],
 	"r2_buckets": [
