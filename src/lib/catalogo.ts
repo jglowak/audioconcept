@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { getEmDashEntry, getTermsForEntries } from "emdash";
+import { getEmDashEntry } from "emdash";
 
 import type { ProductoOrdenable } from "./orden-front";
 
@@ -26,20 +26,17 @@ const TAGS_LISTADO = ["productos", "emdash:taxonomy:marca", "emdash:taxonomy:cat
  */
 export async function getProductos() {
 	const db = (env as unknown as { DB: D1Database }).DB;
-	const { results } = await db
-		.prepare(
-			`SELECT id, slug, title, precio, moneda, precio_anterior, estado_stock, destacado, orden,
-			        imagen, created_at, published_at
-			   FROM ec_productos
-			  WHERE status = 'published' AND deleted_at IS NULL`,
-		)
-		.all<Record<string, any>>();
-
-	const marcasPorId = await getTermsForEntries(
-		"productos",
-		results.map((r) => r.id),
-		"marca",
-	);
+	const [{ results }, marcasPorId] = await Promise.all([
+		db
+			.prepare(
+				`SELECT id, slug, title, precio, moneda, precio_anterior, estado_stock, destacado, orden,
+				        imagen, created_at, published_at
+				   FROM ec_productos
+				  WHERE status = 'published' AND deleted_at IS NULL`,
+			)
+			.all<Record<string, any>>(),
+		getTerminosPorProducto("marca"),
+	]);
 
 	const productos = results.map((d): Producto => ({
 		id: d.id,
@@ -57,6 +54,31 @@ export async function getProductos() {
 		marcas: (marcasPorId.get(d.id) ?? []).map((t) => ({ slug: t.slug, label: t.label })),
 	}));
 	return { productos, cacheHints: [{ tags: TAGS_LISTADO }] };
+}
+
+/**
+ * Términos de una taxonomía para todos los productos, en una sola consulta.
+ * (getTermsForEntries parte los ids en lotes: con 559 productos son ~20 viajes a D1.)
+ */
+export async function getTerminosPorProducto(taxonomia: string) {
+	const db = (env as unknown as { DB: D1Database }).DB;
+	const { results } = await db
+		.prepare(
+			`SELECT ct.entry_id, t.slug, t.label
+			   FROM content_taxonomies ct
+			   JOIN taxonomies t ON t.id = ct.taxonomy_id
+			  WHERE ct.collection = 'productos' AND t.name = ?
+			  ORDER BY t.sort_order, t.label`,
+		)
+		.bind(taxonomia)
+		.all<{ entry_id: string; slug: string; label: string }>();
+	const mapa = new Map<string, { slug: string; label: string }[]>();
+	for (const r of results) {
+		const lista = mapa.get(r.entry_id) ?? [];
+		lista.push({ slug: r.slug, label: r.label });
+		mapa.set(r.entry_id, lista);
+	}
+	return mapa;
 }
 
 function parseImagen(v: unknown): Producto["imagen"] {
