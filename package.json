@@ -13,7 +13,7 @@
 		"deploy": "astro build && npm run cf:deploy",
 		"typecheck": "astro check",
 		"test": "node --test --experimental-strip-types tests/*.test.ts",
-		"cf:deploy": "emdash migrate --d1 audioconcept --account-id 196814e47e905d4b04bce3413f6c95fb --expected-target-fingerprint c00dc510818bd7814b92bafdb782048f82cf16cc28f1d1581639342cb920a225 && wrangler deploy"
+		"cf:deploy": "emdash migrate --d1 audioconcept-us --account-id 196814e47e905d4b04bce3413f6c95fb --expected-target-fingerprint 67f85b4370c29fb8cf85efd359c06df037bcb1bdab79bca886dcd4d7bb3ceb49 && wrangler deploy"
 	},
 	"dependencies": {
 		"@astrojs/cloudflare": "^14.3.1",
