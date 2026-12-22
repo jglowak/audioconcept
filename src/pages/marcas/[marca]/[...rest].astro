@@ -3,7 +3,7 @@
 import { decodeSlug, getTerm } from "emdash";
 import Base from "../../../layouts/Base.astro";
 import Listado from "../../../components/Listado.astro";
-import { getAjustes, getProductos, setCache } from "../../../lib/catalogo";
+import { getAjustes, getCategorias, getProductos, setCache } from "../../../lib/catalogo";
 import { parsePagina } from "../../../lib/rutas";
 import { textoPlano } from "../../../lib/texto";
 
@@ -12,8 +12,12 @@ const pagina = parsePagina(Astro.params.rest);
 const marca = slug ? await getTerm("marca", slug) : null;
 if (!marca || pagina === null) return Astro.rewrite("/404/");
 
-const [{ productos, cacheHints }, ajustes] = await Promise.all([getProductos(), getAjustes()]);
-setCache(Astro, cacheHints);
+const [{ productos, cacheHints }, ajustes, { categorias, cacheHint }] = await Promise.all([
+	getProductos(),
+	getAjustes(),
+	getCategorias(),
+]);
+setCache(Astro, [cacheHint, ...cacheHints]);
 const deLaMarca = productos.filter((p) => p.marcas.some((m) => m.slug === marca.slug));
 const base = `/marcas/${marca.slug}/`;
 const canonical = new URL(pagina === 1 ? base : `${base}page/${pagina}/`, Astro.site ?? Astro.url).href;
@@ -25,6 +29,7 @@ const descripcion = (marca as { description?: string }).description;
 	{descripcion && <div class="descripcion-marca" set:html={descripcion} />}
 	<Listado
 		productos={deLaMarca}
+		categorias={categorias}
 		base={base}
 		pagina={pagina}
 		cotizacion={ajustes.cotizacion}

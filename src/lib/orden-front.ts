@@ -1,5 +1,5 @@
 /**
- * Orden y filtros del front (sin dependencias de EmDash, testeable).
+ * Orden del front (sin dependencias de EmDash, testeable).
  * Parámetro `orderby` con los mismos valores que WooCommerce para no cambiar URLs:
  *   (vacío) / menu_order = orden manual · date = más recientes · price = menor precio · price-desc = mayor precio
  */
@@ -7,10 +7,10 @@ import { compararOrden } from "../../plugins/catalogo/src/orden.ts";
 
 export type Orden = "menu_order" | "date" | "price" | "price-desc";
 export const ORDENES: { value: Orden; label: string }[] = [
-	{ value: "menu_order", label: "Orden por defecto" },
-	{ value: "date", label: "Más recientes" },
-	{ value: "price", label: "Precio: menor a mayor" },
-	{ value: "price-desc", label: "Precio: mayor a menor" },
+	{ value: "menu_order", label: "Orden predeterminado" },
+	{ value: "date", label: "Ordenar por los últimos" },
+	{ value: "price", label: "Ordenar por precio: bajo a alto" },
+	{ value: "price-desc", label: "Ordenar por precio: alto a bajo" },
 ];
 
 export function parseOrden(v: string | null | undefined): Orden {
@@ -58,11 +58,4 @@ export function formatearPrecio(precio: number | null | undefined, moneda: strin
 	if (typeof precio !== "number") return "Consultar";
 	const n = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 }).format(precio);
 	return moneda === "ARS" ? `$ ${n}` : `USD $${n}`;
-}
-
-export const POR_PAGINA = 24;
-
-export function paginar<T>(lista: T[], pagina: number) {
-	const total = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
-	return { items: lista.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA), total };
 }

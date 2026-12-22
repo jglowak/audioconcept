@@ -49,6 +49,8 @@ const marcas = terms("pa_marcas").map((t) => ({
 }));
 const categorias = terms("product_cat")
 	.filter((t) => t.slug !== "uncategorized" && t.slug !== "sin-categorizar")
+	// Orden manual de WooCommerce (termmeta "order"): es el del menú lateral del catálogo.
+	.sort((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0) || Number(a.id) - Number(b.id))
 	.map((t) => ({ slug: t.slug, label: decodificar(t.name), ...(t.parent ? { parent: t.parent } : {}), ...(t.desc ? { description: textoPlano(t.desc) } : {}) }));
 const catSlugs = new Set(categorias.map((c) => c.slug));
 

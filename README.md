@@ -16,7 +16,7 @@ npm run build
 - **Productos** (`/producto/{slug}/`): precio, moneda (USD o ARS, por producto), precio anterior, stock, destacado, imágenes, descripción.
 - **Marcas** (`/marcas/`, `/marcas/{slug}/`) y **Categorías** jerárquicas (`/categoria-producto/{padre}/{hija}/`).
 - **Listados** (`/productos/`, marca, categoría) con paginación `.../page/{n}/` y parámetros compatibles con WooCommerce:
-  `?orderby=date|price|price-desc` y `?marca={slug}`.
+  `?orderby=date|price|price-desc` y `?filter_marcas={slug}` y `?per_page=9|12|18|24` (por defecto 12), como en WooCommerce.
 - **Orden manual**: en el admin, *Plugins → Orden del catálogo*. Se arrastran los productos (o se usan ↑ ↓).
   Es el orden por defecto de "Productos", los destacados de la home y las páginas de marca y categoría.
   Con una marca elegida, solo se reordenan los productos de esa marca, sin mover al resto.

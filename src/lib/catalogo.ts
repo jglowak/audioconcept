@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { getEmDashEntry } from "emdash";
+import { getEmDashEntry, getTaxonomyTermsWithCacheHint } from "emdash";
 
 import type { ProductoOrdenable } from "./orden-front";
 
@@ -89,6 +89,19 @@ function parseImagen(v: unknown): Producto["imagen"] {
 	} catch {
 		return null;
 	}
+}
+
+export interface Categoria {
+	slug: string;
+	label: string;
+	description?: string;
+	children?: Categoria[];
+}
+
+/** Árbol de categorías (los listados ya registran su tag de caché en getProductos). */
+export async function getCategorias() {
+	const { data, cacheHint } = await getTaxonomyTermsWithCacheHint("categoria");
+	return { categorias: data as Categoria[], cacheHint };
 }
 
 /** Ajustes de la tienda (entrada "tienda" de la colección "ajustes"). */
