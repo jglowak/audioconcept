@@ -42,10 +42,13 @@ a { color: inherit; }
 .desplegar[aria-expanded="true"]::before { margin-top: .2rem; transform: rotate(225deg); }
 .buscar-marca { box-sizing: border-box; width: 100%; font: inherit; padding: .6rem .75rem; border: 1px solid #ccc; border-radius: 4px; margin-bottom: .75rem; }
 .barra-filtros .lista-marcas { max-height: 230px; overflow-y: auto; }
-.lista-marcas a { display: grid; grid-template-columns: 60px 1fr auto; align-items: center; gap: .6rem; min-height: 45px; padding-right: .4rem; font-size: .9rem; }
+.lista-marcas a { display: grid; grid-template-columns: auto 60px 1fr auto; align-items: center; gap: .6rem; min-height: 45px; padding-right: .4rem; font-size: .9rem; }
+.lista-marcas .casilla { width: 14px; height: 14px; border: 1px solid #999; border-radius: 3px; }
+.lista-marcas [aria-current] .casilla { border-color: var(--acento); background: var(--acento); box-shadow: inset 0 0 0 2px #fff; }
+.arbol .cantidad { margin-left: .4rem; }
 .lista-marcas .logo { display: flex; justify-content: center; }
 .lista-marcas img { max-width: 60px; max-height: 32px; }
-.lista-marcas .cantidad { min-width: 1.8rem; text-align: center; font-size: .75rem; color: var(--suave); border: 1px solid #ddd; border-radius: 1rem; }
+.barra-filtros .cantidad { display: inline-block; min-width: 1.8rem; text-align: center; font-weight: 400; font-size: .75rem; color: var(--suave); border: 1px solid #ddd; border-radius: 1rem; }
 .herramientas { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .75rem 1.5rem; margin-bottom: 1.5rem; }
 .herramientas .conteo { margin: 0 auto 0 0; color: var(--suave); font-size: .9rem; }
 .por-pagina { display: flex; gap: .75rem; }
@@ -53,7 +56,8 @@ a { color: inherit; }
 .por-pagina a { text-decoration: none; color: var(--suave); }
 .por-pagina a[aria-current] { color: var(--texto); font-weight: 700; }
 .ordenar select { font: inherit; padding: .4rem .25rem; border: 0; border-bottom: 1px solid #ccc; background: none; max-width: 100%; }
-.filtros-activos { display: flex; gap: 1rem; margin-bottom: 1.5rem; font-size: .9rem; }
+.filtros-activos .activo { font-weight: 400; border: 1px solid #ccc; border-radius: 1rem; padding: .15rem .75rem; }
+.filtros-activos { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-bottom: 1.5rem; font-size: .9rem; }
 .filtros-activos a { text-decoration: none; font-weight: 600; }
 .catalogo .cerrar-filtros, .catalogo .abrir-filtros, .fondo-filtros { display: none; }
 @media (min-width: 1025px) { .catalogo .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

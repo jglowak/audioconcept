@@ -1,23 +1,71 @@
 ---
 /**
- * Barra lateral del catálogo: árbol de categorías y filtro por marca con logo y buscador.
+ * Barra lateral del catálogo: árbol de categorías y filtro por marcas con logo y buscador.
+ * En una página de marca, el árbol es un filtro con las categorías de esa marca.
  * En pantallas chicas es un panel que se abre con el botón "Ver filtros" de Listado.astro.
  */
 import logos from "../data/marcas-logos.json";
 import type { Categoria } from "../lib/catalogo";
-import type { MarcaConConteo } from "../lib/filtros-front";
+import type { CategoriaConConteo, MarcaConConteo } from "../lib/filtros-front";
 
 interface Props {
 	categorias: Categoria[];
 	/** Segmentos de la categoría que se está viendo: ["bafles", "columnas"]. */
 	categoriaActual?: string[];
 	marcas: MarcaConConteo[];
-	marcaActiva: string;
+	marcasActivas: string[];
 	urlMarca: (slug: string) => string;
+	categoriasDeMarca?: CategoriaConConteo[];
+	categoriaElegida: string;
+	urlCategoria: (slug: string) => string;
+	tituloCategorias?: string;
 }
 
-const { categorias, categoriaActual = [], marcas, marcaActiva, urlMarca } = Astro.props;
-const [padreActual, hijaActual] = categoriaActual;
+const {
+	categorias,
+	categoriaActual = [],
+	marcas,
+	marcasActivas,
+	urlMarca,
+	categoriasDeMarca,
+	categoriaElegida,
+	urlCategoria,
+	tituloCategorias = "Categorías de productos",
+} = Astro.props;
+
+interface Nodo {
+	slug: string;
+	label: string;
+	href: string;
+	actual: boolean;
+	cantidad?: number;
+	hijas: Nodo[];
+}
+
+const comoFiltro = (c: CategoriaConConteo): Nodo => {
+	const actual = c.slug === categoriaElegida;
+	return {
+		slug: c.slug,
+		label: c.label,
+		href: urlCategoria(actual ? "" : c.slug),
+		actual,
+		cantidad: c.cantidad,
+		hijas: c.children.map(comoFiltro),
+	};
+};
+const comoEnlace = (c: Categoria, padres: string[] = []): Nodo => {
+	const ruta = [...padres, c.slug];
+	return {
+		slug: c.slug,
+		label: c.label,
+		href: `/categoria-producto/${ruta.join("/")}/`,
+		actual: ruta.join("/") === categoriaActual.join("/"),
+		hijas: (c.children ?? []).map((h) => comoEnlace(h, ruta)),
+	};
+};
+const arbol = categoriasDeMarca ? categoriasDeMarca.map(comoFiltro) : categorias.map((c) => comoEnlace(c));
+const rel = categoriasDeMarca ? "nofollow" : undefined;
+const actual = categoriasDeMarca ? "true" : "page";
 const logoDe = (slug: string) => (logos as Record<string, string>)[slug];
 ---
 
@@ -25,22 +73,20 @@ const logoDe = (slug: string) => (logos as Record<string, string>)[slug];
 	<button type="button" class="cerrar-filtros" data-cerrar-filtros>✕ Cerrar</button>
 
 	<section>
-		<h2>Categorías de productos</h2>
+		<h2>{tituloCategorias}</h2>
 		<ul class="arbol">
 			{
-				categorias.map((c) => {
-					const abierta = c.slug === padreActual;
-					const hijas = c.children ?? [];
+				arbol.map((c) => {
+					// En una marca hay pocas categorías: se muestran abiertas.
+					const abierta = Boolean(categoriasDeMarca) || c.actual || c.hijas.some((h) => h.actual);
 					return (
 						<li>
 							<div class="fila">
-								<a
-									href={`/categoria-producto/${c.slug}/`}
-									aria-current={abierta && !hijaActual ? "page" : undefined}
-								>
+								<a href={c.href} rel={rel} aria-current={c.actual ? actual : undefined}>
 									{c.label}
+									{c.cantidad !== undefined && <span class="cantidad">{c.cantidad}</span>}
 								</a>
-								{hijas.length > 0 && (
+								{c.hijas.length > 0 && (
 									<button
 										type="button"
 										class="desplegar"
@@ -50,15 +96,13 @@ const logoDe = (slug: string) => (logos as Record<string, string>)[slug];
 									/>
 								)}
 							</div>
-							{hijas.length > 0 && (
+							{c.hijas.length > 0 && (
 								<ul id={`cat-${c.slug}`} hidden={!abierta}>
-									{hijas.map((h) => (
+									{c.hijas.map((h) => (
 										<li>
-											<a
-												href={`/categoria-producto/${c.slug}/${h.slug}/`}
-												aria-current={abierta && h.slug === hijaActual ? "page" : undefined}
-											>
+											<a href={h.href} rel={rel} aria-current={h.actual ? actual : undefined}>
 												{h.label}
+												{h.cantidad !== undefined && <span class="cantidad">{h.cantidad}</span>}
 											</a>
 										</li>
 									))}
@@ -78,11 +122,12 @@ const logoDe = (slug: string) => (logos as Record<string, string>)[slug];
 				<input type="search" class="buscar-marca" placeholder="Encontrá una marca" aria-label="Encontrá una marca" />
 				<ul class="lista-marcas">
 					{marcas.map((m) => {
-						const activa = m.slug === marcaActiva;
+						const activa = marcasActivas.includes(m.slug);
 						const logo = logoDe(m.slug);
 						return (
 							<li data-marca={m.label}>
-								<a href={urlMarca(activa ? "" : m.slug)} rel="nofollow" aria-current={activa ? "true" : undefined}>
+								<a href={urlMarca(m.slug)} rel="nofollow" aria-current={activa ? "true" : undefined}>
+									<span class="casilla" aria-hidden="true" />
 									<span class="logo">{logo && <img src={logo} alt="" loading="lazy" />}</span>
 									<span class="nombre">{m.label}</span>
 									<span class="cantidad">{m.cantidad}</span>

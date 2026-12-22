@@ -3,7 +3,8 @@
 import { decodeSlug, getTerm } from "emdash";
 import Base from "../../../layouts/Base.astro";
 import Listado from "../../../components/Listado.astro";
-import { getAjustes, getCategorias, getProductos, setCache } from "../../../lib/catalogo";
+import { getAjustes, getCategorias, getProductos, getTerminosPorProducto, setCache } from "../../../lib/catalogo";
+import { buscarCategoria, contarCategorias, parseFiltros, slugsDeRama } from "../../../lib/filtros-front";
 import { parsePagina } from "../../../lib/rutas";
 import { textoPlano } from "../../../lib/texto";
 
@@ -12,13 +13,23 @@ const pagina = parsePagina(Astro.params.rest);
 const marca = slug ? await getTerm("marca", slug) : null;
 if (!marca || pagina === null) return Astro.rewrite("/404/");
 
-const [{ productos, cacheHints }, ajustes, { categorias, cacheHint }] = await Promise.all([
+const [{ productos, cacheHints }, ajustes, { categorias, cacheHint }, cats] = await Promise.all([
 	getProductos(),
 	getAjustes(),
 	getCategorias(),
+	getTerminosPorProducto("categoria"),
 ]);
 setCache(Astro, [cacheHint, ...cacheHints]);
 const deLaMarca = productos.filter((p) => p.marcas.some((m) => m.slug === marca.slug));
+
+// Filtro por categoría dentro de la marca: solo las categorías en las que la marca tiene productos.
+const slugsDe = (id: string) => (cats.get(id) ?? []).map((t) => t.slug);
+const categoriasDeLaMarca = contarCategorias(categorias, deLaMarca.map((p) => slugsDe(p.id)));
+const { categoria } = parseFiltros(Astro.url.searchParams);
+const elegida = categoria ? buscarCategoria(categorias, categoria) : undefined;
+const rama = elegida && slugsDeRama(elegida);
+const visibles = rama ? deLaMarca.filter((p) => slugsDe(p.id).some((s) => rama.has(s))) : deLaMarca;
+
 const base = `/marcas/${marca.slug}/`;
 const canonical = new URL(pagina === 1 ? base : `${base}page/${pagina}/`, Astro.site ?? Astro.url).href;
 const descripcion = (marca as { description?: string }).description;
@@ -28,12 +39,13 @@ const descripcion = (marca as { description?: string }).description;
 	<h1>{marca.label}</h1>
 	{descripcion && <div class="descripcion-marca" set:html={descripcion} />}
 	<Listado
-		productos={deLaMarca}
-		categorias={categorias}
+		productos={visibles}
+		categoriasDeMarca={categoriasDeLaMarca}
+		categoriaElegida={elegida}
+		tituloCategorias={`Categorías de ${marca.label}`}
 		base={base}
 		pagina={pagina}
 		cotizacion={ajustes.cotizacion}
 		mostrarPrecios={ajustes.mostrarPrecios}
-		filtroMarca={false}
 	/>
 </Base>
