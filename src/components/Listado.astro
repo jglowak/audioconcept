@@ -1,14 +1,26 @@
 ---
 /**
- * Listado de productos con orden (orderby) y filtro por marca (marca), paginado
- * en {base}page/{n}/ como WooCommerce. El orden por defecto es el manual.
+ * Listado de productos con barra lateral (categorías y marcas), orden y cantidad por
+ * página, paginado en {base}page/{n}/ como WooCommerce. El orden por defecto es el manual.
  */
-import type { Producto } from "../lib/catalogo";
-import { ORDENES, ordenar, paginar, parseOrden } from "../lib/orden-front";
+import type { Categoria, Producto } from "../lib/catalogo";
+import {
+	contarMarcas,
+	OPCIONES_POR_PAGINA,
+	paginar,
+	paginasVisibles,
+	parseFiltros,
+	POR_PAGINA,
+	urlListado,
+} from "../lib/filtros-front";
+import { ORDENES, ordenar } from "../lib/orden-front";
+import BarraFiltros from "./BarraFiltros.astro";
 import ProductoCard from "./ProductoCard.astro";
 
 interface Props {
 	productos: Producto[];
+	categorias: Categoria[];
+	categoriaActual?: string[];
 	/** URL base del listado, con barra final. Ej: "/productos/" */
 	base: string;
 	pagina: number;
@@ -18,67 +30,127 @@ interface Props {
 	filtroMarca?: boolean;
 }
 
-const { productos, base, pagina, cotizacion, mostrarPrecios, filtroMarca = true } = Astro.props;
-const orden = parseOrden(Astro.url.searchParams.get("orderby"));
-const marca = filtroMarca ? Astro.url.searchParams.get("marca") || "" : "";
+const {
+	productos,
+	categorias,
+	categoriaActual,
+	base,
+	pagina,
+	cotizacion,
+	mostrarPrecios,
+	filtroMarca = true,
+} = Astro.props;
 
-const marcasDisponibles = [
-	...new Map(productos.flatMap((p) => p.marcas).map((m) => [m.slug, m])).values(),
-].sort((a, b) => a.label.localeCompare(b.label, "es"));
+const pedidos = parseFiltros(Astro.url.searchParams);
+const filtros = filtroMarca ? pedidos : { ...pedidos, marca: "" };
 
-const filtrados = marca ? productos.filter((p) => p.marcas.some((m) => m.slug === marca)) : productos;
-const { items, total } = paginar(ordenar(filtrados, orden, cotizacion), pagina);
+const filtrados = filtros.marca
+	? productos.filter((p) => p.marcas.some((m) => m.slug === filtros.marca))
+	: productos;
+const { items, total } = paginar(ordenar(filtrados, filtros.orden, cotizacion), pagina, filtros.porPagina);
 
-const qs = new URLSearchParams();
-if (orden !== "menu_order") qs.set("orderby", orden);
-if (marca) qs.set("marca", marca);
-const query = qs.toString() ? `?${qs}` : "";
-const urlPagina = (n: number) => (n === 1 ? base : `${base}page/${n}/`) + query;
+// Como en WooCommerce: con una marca elegida la lista muestra solo esa (tocarla la quita).
+const todasLasMarcas = filtroMarca ? contarMarcas(productos) : [];
+const marcaElegida = todasLasMarcas.find((m) => m.slug === filtros.marca);
+const marcas = marcaElegida ? [marcaElegida] : todasLasMarcas;
+
+const desde = (pagina - 1) * filtros.porPagina + 1;
+const urlPagina = (n: number) => urlListado(base, filtros, n);
 ---
 
-<form method="get" action={base} class="filtros">
-	{
-		filtroMarca && marcasDisponibles.length > 1 && (
-			<label>
-				Marca
-				<select name="marca" onchange="this.form.submit()">
-					<option value="">Todas</option>
-					{marcasDisponibles.map((m) => (
-						<option value={m.slug} selected={m.slug === marca}>
-							{m.label}
-						</option>
-					))}
+<div class="catalogo">
+	<BarraFiltros
+		categorias={categorias}
+		categoriaActual={categoriaActual}
+		marcas={marcas}
+		marcaActiva={filtros.marca}
+		urlMarca={(marca) => urlListado(base, { ...filtros, marca })}
+	/>
+
+	<div class="resultados">
+		<div class="herramientas">
+			<button type="button" class="abrir-filtros" data-abrir-filtros aria-expanded="false" aria-controls="barra-filtros">
+				☰ Ver filtros
+			</button>
+			{
+				items.length > 0 && (
+					<p class="conteo">
+						Mostrando {desde}–{desde + items.length - 1} de {filtrados.length} resultados
+					</p>
+				)
+			}
+			<div class="por-pagina">
+				<span>Mostrar:</span>
+				{
+					OPCIONES_POR_PAGINA.map((n) => (
+						<a
+							href={urlListado(base, { ...filtros, porPagina: n })}
+							rel="nofollow"
+							aria-current={n === filtros.porPagina ? "true" : undefined}
+							aria-label={`Mostrar ${n} productos por página`}
+						>
+							{n}
+						</a>
+					))
+				}
+			</div>
+			<form method="get" action={base} class="ordenar">
+				{filtros.marca && <input type="hidden" name="filter_marcas" value={filtros.marca} />}
+				{filtros.porPagina !== POR_PAGINA && <input type="hidden" name="per_page" value={filtros.porPagina} />}
+				<select name="orderby" aria-label="Ordenar productos" onchange="this.form.submit()">
+					{
+						ORDENES.map((o) => (
+							<option value={o.value} selected={o.value === filtros.orden}>
+								{o.label}
+							</option>
+						))
+					}
 				</select>
-			</label>
-		)
-	}
-	<label>
-		Ordenar
-		<select name="orderby" onchange="this.form.submit()">
-			{ORDENES.map((o) => <option value={o.value} selected={o.value === orden}>{o.label}</option>)}
-		</select>
-	</label>
-	<noscript><button type="submit">Aplicar</button></noscript>
-</form>
+				<noscript><button type="submit">Aplicar</button></noscript>
+			</form>
+		</div>
 
-{
-	items.length === 0 ? (
-		<p>No hay productos para mostrar.</p>
-	) : (
-		<ul class="grid">
-			{items.map((p) => <ProductoCard producto={p} mostrarPrecio={mostrarPrecios} />)}
-		</ul>
-	)
-}
+		{
+			filtros.marca && (
+				<div class="filtros-activos">
+					<a href={urlListado(base, { ...filtros, marca: "" })} rel="nofollow">
+						✕ Limpiar filtros
+					</a>
+					<span>{marcaElegida?.label ?? filtros.marca}</span>
+				</div>
+			)
+		}
 
-{
-	total > 1 && (
-		<nav aria-label="Paginación" class="paginacion">
-			{pagina > 1 && <a href={urlPagina(pagina - 1)} rel="prev">← Anterior</a>}
-			{Array.from({ length: total }, (_, i) => i + 1).map((n) =>
-				n === pagina ? <span aria-current="page">{n}</span> : <a href={urlPagina(n)}>{n}</a>,
-			)}
-			{pagina < total && <a href={urlPagina(pagina + 1)} rel="next">Siguiente →</a>}
-		</nav>
-	)
-}
+		{
+			items.length === 0 ? (
+				<p>No hay productos para mostrar.</p>
+			) : (
+				<ul class="grid">
+					{items.map((p) => (
+						<ProductoCard producto={p} mostrarPrecio={mostrarPrecios} />
+					))}
+				</ul>
+			)
+		}
+
+		{
+			total > 1 && (
+				<nav aria-label="Paginación" class="paginacion">
+					{pagina > 1 && (
+						<a href={urlPagina(pagina - 1)} rel="prev">
+							← Anterior
+						</a>
+					)}
+					{paginasVisibles(pagina, total).map((n) =>
+						n === null ? <span>…</span> : n === pagina ? <span aria-current="page">{n}</span> : <a href={urlPagina(n)}>{n}</a>,
+					)}
+					{pagina < total && (
+						<a href={urlPagina(pagina + 1)} rel="next">
+							Siguiente →
+						</a>
+					)}
+				</nav>
+			)
+		}
+	</div>
+</div>

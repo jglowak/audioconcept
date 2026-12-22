@@ -1,0 +1,137 @@
+---
+/**
+ * Barra lateral del catálogo: árbol de categorías y filtro por marca con logo y buscador.
+ * En pantallas chicas es un panel que se abre con el botón "Ver filtros" de Listado.astro.
+ */
+import logos from "../data/marcas-logos.json";
+import type { Categoria } from "../lib/catalogo";
+import type { MarcaConConteo } from "../lib/filtros-front";
+
+interface Props {
+	categorias: Categoria[];
+	/** Segmentos de la categoría que se está viendo: ["bafles", "columnas"]. */
+	categoriaActual?: string[];
+	marcas: MarcaConConteo[];
+	marcaActiva: string;
+	urlMarca: (slug: string) => string;
+}
+
+const { categorias, categoriaActual = [], marcas, marcaActiva, urlMarca } = Astro.props;
+const [padreActual, hijaActual] = categoriaActual;
+const logoDe = (slug: string) => (logos as Record<string, string>)[slug];
+---
+
+<aside class="barra-filtros" id="barra-filtros" aria-label="Filtros del catálogo">
+	<button type="button" class="cerrar-filtros" data-cerrar-filtros>✕ Cerrar</button>
+
+	<section>
+		<h2>Categorías de productos</h2>
+		<ul class="arbol">
+			{
+				categorias.map((c) => {
+					const abierta = c.slug === padreActual;
+					const hijas = c.children ?? [];
+					return (
+						<li>
+							<div class="fila">
+								<a
+									href={`/categoria-producto/${c.slug}/`}
+									aria-current={abierta && !hijaActual ? "page" : undefined}
+								>
+									{c.label}
+								</a>
+								{hijas.length > 0 && (
+									<button
+										type="button"
+										class="desplegar"
+										aria-expanded={abierta ? "true" : "false"}
+										aria-controls={`cat-${c.slug}`}
+										aria-label={`Subcategorías de ${c.label}`}
+									/>
+								)}
+							</div>
+							{hijas.length > 0 && (
+								<ul id={`cat-${c.slug}`} hidden={!abierta}>
+									{hijas.map((h) => (
+										<li>
+											<a
+												href={`/categoria-producto/${c.slug}/${h.slug}/`}
+												aria-current={abierta && h.slug === hijaActual ? "page" : undefined}
+											>
+												{h.label}
+											</a>
+										</li>
+									))}
+								</ul>
+							)}
+						</li>
+					);
+				})
+			}
+		</ul>
+	</section>
+
+	{
+		marcas.length > 0 && (
+			<section>
+				<h2>Filtrar por marca</h2>
+				<input type="search" class="buscar-marca" placeholder="Encontrá una marca" aria-label="Encontrá una marca" />
+				<ul class="lista-marcas">
+					{marcas.map((m) => {
+						const activa = m.slug === marcaActiva;
+						const logo = logoDe(m.slug);
+						return (
+							<li data-marca={m.label}>
+								<a href={urlMarca(activa ? "" : m.slug)} rel="nofollow" aria-current={activa ? "true" : undefined}>
+									<span class="logo">{logo && <img src={logo} alt="" loading="lazy" />}</span>
+									<span class="nombre">{m.label}</span>
+									<span class="cantidad">{m.cantidad}</span>
+								</a>
+							</li>
+						);
+					})}
+				</ul>
+				<p class="sin-marcas" hidden>
+					No hay marcas con ese nombre.
+				</p>
+			</section>
+		)
+	}
+</aside>
+<div class="fondo-filtros" data-cerrar-filtros></div>
+
+<script>
+	const barra = document.getElementById("barra-filtros")!;
+	const abrir = document.querySelector<HTMLButtonElement>("[data-abrir-filtros]");
+
+	function mostrar(abierta: boolean) {
+		document.documentElement.classList.toggle("filtros-abiertos", abierta);
+		abrir?.setAttribute("aria-expanded", String(abierta));
+		(abierta ? barra.querySelector<HTMLElement>(".cerrar-filtros") : abrir)?.focus();
+	}
+	abrir?.addEventListener("click", () => mostrar(true));
+	for (const el of document.querySelectorAll("[data-cerrar-filtros]")) el.addEventListener("click", () => mostrar(false));
+	document.addEventListener("keydown", (e) => {
+		if (e.key === "Escape" && document.documentElement.classList.contains("filtros-abiertos")) mostrar(false);
+	});
+
+	for (const boton of barra.querySelectorAll<HTMLButtonElement>(".desplegar")) {
+		boton.addEventListener("click", () => {
+			const abierta = boton.getAttribute("aria-expanded") !== "true";
+			boton.setAttribute("aria-expanded", String(abierta));
+			document.getElementById(boton.getAttribute("aria-controls")!)!.hidden = !abierta;
+		});
+	}
+
+	const buscar = barra.querySelector<HTMLInputElement>(".buscar-marca");
+	const normalizar = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+	buscar?.addEventListener("input", () => {
+		const texto = normalizar(buscar.value);
+		let visibles = 0;
+		for (const li of barra.querySelectorAll<HTMLLIElement>("[data-marca]")) {
+			li.hidden = !normalizar(li.dataset.marca!).includes(texto);
+			if (!li.hidden) visibles++;
+		}
+		barra.querySelector<HTMLElement>(".sin-marcas")!.hidden = visibles > 0;
+	});
+</script>

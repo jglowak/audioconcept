@@ -1,14 +1,18 @@
 ---
 import Base from "../../layouts/Base.astro";
 import Listado from "../../components/Listado.astro";
-import { getAjustes, getProductos, setCache } from "../../lib/catalogo";
+import { getAjustes, getCategorias, getProductos, setCache } from "../../lib/catalogo";
 import { parsePagina } from "../../lib/rutas";
 
 const pagina = parsePagina(Astro.params.rest);
 if (pagina === null) return Astro.rewrite("/404/");
 
-const [{ productos, cacheHints }, ajustes] = await Promise.all([getProductos(), getAjustes()]);
-setCache(Astro, cacheHints);
+const [{ productos, cacheHints }, ajustes, { categorias, cacheHint }] = await Promise.all([
+	getProductos(),
+	getAjustes(),
+	getCategorias(),
+]);
+setCache(Astro, [cacheHint, ...cacheHints]);
 const canonical = new URL(pagina === 1 ? "/productos/" : `/productos/page/${pagina}/`, Astro.site ?? Astro.url).href;
 ---
 
@@ -16,6 +20,7 @@ const canonical = new URL(pagina === 1 ? "/productos/" : `/productos/page/${pagi
 	<h1>Productos</h1>
 	<Listado
 		productos={productos}
+		categorias={categorias}
 		base="/productos/"
 		pagina={pagina}
 		cotizacion={ajustes.cotizacion}
