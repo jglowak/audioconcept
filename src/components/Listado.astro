@@ -5,6 +5,8 @@
  */
 import type { Categoria, Producto } from "../lib/catalogo";
 import {
+	alternarMarca,
+	type CategoriaConConteo,
 	contarMarcas,
 	OPCIONES_POR_PAGINA,
 	paginar,
@@ -19,40 +21,58 @@ import ProductoCard from "./ProductoCard.astro";
 
 interface Props {
 	productos: Producto[];
-	categorias: Categoria[];
+	/** Árbol para navegar entre categorías (listado general y páginas de categoría). */
+	categorias?: Categoria[];
 	categoriaActual?: string[];
+	/** En una página de marca: sus categorías, como filtro. Reemplaza al árbol y al filtro de marcas. */
+	categoriasDeMarca?: CategoriaConConteo[];
+	/** Categoría ya aplicada a `productos`. */
+	categoriaElegida?: { slug: string; label: string };
+	tituloCategorias?: string;
 	/** URL base del listado, con barra final. Ej: "/productos/" */
 	base: string;
 	pagina: number;
 	cotizacion: number;
 	mostrarPrecios: boolean;
-	/** Mostrar el filtro de marcas (no tiene sentido dentro de una página de marca). */
-	filtroMarca?: boolean;
 }
 
 const {
 	productos,
-	categorias,
+	categorias = [],
 	categoriaActual,
+	categoriasDeMarca,
+	categoriaElegida,
+	tituloCategorias,
 	base,
 	pagina,
 	cotizacion,
 	mostrarPrecios,
-	filtroMarca = true,
 } = Astro.props;
 
 const pedidos = parseFiltros(Astro.url.searchParams);
-const filtros = filtroMarca ? pedidos : { ...pedidos, marca: "" };
+const filtros = categoriasDeMarca
+	? { ...pedidos, marcas: [], categoria: categoriaElegida?.slug ?? "" }
+	: { ...pedidos, categoria: "" };
 
-const filtrados = filtros.marca
-	? productos.filter((p) => p.marcas.some((m) => m.slug === filtros.marca))
+const filtrados = filtros.marcas.length
+	? productos.filter((p) => p.marcas.some((m) => filtros.marcas.includes(m.slug)))
 	: productos;
 const { items, total } = paginar(ordenar(filtrados, filtros.orden, cotizacion), pagina, filtros.porPagina);
 
-// Como en WooCommerce: con una marca elegida la lista muestra solo esa (tocarla la quita).
-const todasLasMarcas = filtroMarca ? contarMarcas(productos) : [];
-const marcaElegida = todasLasMarcas.find((m) => m.slug === filtros.marca);
-const marcas = marcaElegida ? [marcaElegida] : todasLasMarcas;
+// Las marcas elegidas van primero, para que se vean sin desplazar la lista.
+const todasLasMarcas = categoriasDeMarca ? [] : contarMarcas(productos);
+const elegida = (m: { slug: string }) => filtros.marcas.includes(m.slug);
+const marcas = [...todasLasMarcas.filter(elegida), ...todasLasMarcas.filter((m) => !elegida(m))];
+
+const urlMarca = (slug: string) => urlListado(base, { ...filtros, marcas: alternarMarca(filtros.marcas, slug) });
+const urlCategoria = (slug: string) => urlListado(base, { ...filtros, categoria: slug });
+const activos = [
+	...filtros.marcas.map((slug) => ({
+		label: todasLasMarcas.find((m) => m.slug === slug)?.label ?? slug,
+		quitar: urlMarca(slug),
+	})),
+	...(categoriaElegida ? [{ label: categoriaElegida.label, quitar: urlCategoria("") }] : []),
+];
 
 const desde = (pagina - 1) * filtros.porPagina + 1;
 const urlPagina = (n: number) => urlListado(base, filtros, n);
@@ -63,8 +83,12 @@ const urlPagina = (n: number) => urlListado(base, filtros, n);
 		categorias={categorias}
 		categoriaActual={categoriaActual}
 		marcas={marcas}
-		marcaActiva={filtros.marca}
-		urlMarca={(marca) => urlListado(base, { ...filtros, marca })}
+		marcasActivas={filtros.marcas}
+		urlMarca={urlMarca}
+		categoriasDeMarca={categoriasDeMarca}
+		categoriaElegida={filtros.categoria}
+		urlCategoria={urlCategoria}
+		tituloCategorias={tituloCategorias}
 	/>
 
 	<div class="resultados">
@@ -95,7 +119,8 @@ const urlPagina = (n: number) => urlListado(base, filtros, n);
 				}
 			</div>
 			<form method="get" action={base} class="ordenar">
-				{filtros.marca && <input type="hidden" name="filter_marcas" value={filtros.marca} />}
+				{filtros.marcas.length > 0 && <input type="hidden" name="filter_marcas" value={filtros.marcas.join(",")} />}
+				{filtros.categoria && <input type="hidden" name="filter_categoria" value={filtros.categoria} />}
 				{filtros.porPagina !== POR_PAGINA && <input type="hidden" name="per_page" value={filtros.porPagina} />}
 				<select name="orderby" aria-label="Ordenar productos" onchange="this.form.submit()">
 					{
@@ -111,12 +136,16 @@ const urlPagina = (n: number) => urlListado(base, filtros, n);
 		</div>
 
 		{
-			filtros.marca && (
+			activos.length > 0 && (
 				<div class="filtros-activos">
-					<a href={urlListado(base, { ...filtros, marca: "" })} rel="nofollow">
-						✕ Limpiar filtros
+					{activos.map((a) => (
+						<a class="activo" href={a.quitar} rel="nofollow" aria-label={`Quitar filtro ${a.label}`}>
+							{a.label} ✕
+						</a>
+					))}
+					<a href={urlListado(base, { ...filtros, marcas: [], categoria: "" })} rel="nofollow">
+						Limpiar filtros
 					</a>
-					<span>{marcaElegida?.label ?? filtros.marca}</span>
 				</div>
 			)
 		}

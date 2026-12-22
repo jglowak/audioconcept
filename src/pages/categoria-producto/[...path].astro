@@ -3,6 +3,7 @@
 import Base from "../../layouts/Base.astro";
 import Listado from "../../components/Listado.astro";
 import { type Categoria, getAjustes, getCategorias, getProductos, getTerminosPorProducto, setCache } from "../../lib/catalogo";
+import { slugsDeRama } from "../../lib/filtros-front";
 import { parseCategoria } from "../../lib/rutas";
 
 const ruta = parseCategoria(Astro.params.path);
@@ -18,9 +19,7 @@ for (const seg of ruta.segmentos) {
 	if (!termino) return Astro.rewrite("/404/");
 	nivel = termino.children ?? [];
 }
-const slugs = new Set<string>();
-const juntar = (n: Categoria) => { slugs.add(n.slug); n.children?.forEach(juntar); };
-juntar(termino!);
+const slugs = slugsDeRama(termino!);
 
 const [{ productos, cacheHints }, ajustes, cats] = await Promise.all([
 	getProductos(),

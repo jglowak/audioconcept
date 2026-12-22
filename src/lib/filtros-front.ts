@@ -1,7 +1,8 @@
 /**
  * Filtros del listado (sin dependencias de EmDash, testeable).
  * Mismos parámetros que el sitio WooCommerce para no cambiar URLs:
- *   filter_marcas = slug de marca · per_page = productos por página · orderby = ver orden-front.ts
+ *   filter_marcas = slugs de marca separados por coma (cualquiera de ellas) · per_page = productos por página · orderby = ver orden-front.ts
+ * Nuevo: filter_categoria = slug de categoría, dentro de una página de marca.
  */
 import { parseOrden, type Orden } from "./orden-front.ts";
 
@@ -11,7 +12,8 @@ export const POR_PAGINA = 12;
 
 export interface Filtros {
 	orden: Orden;
-	marca: string;
+	marcas: string[];
+	categoria: string;
 	porPagina: number;
 }
 
@@ -19,7 +21,8 @@ export function parseFiltros(params: URLSearchParams): Filtros {
 	const n = Number(params.get("per_page"));
 	return {
 		orden: parseOrden(params.get("orderby")),
-		marca: params.get("filter_marcas") ?? "",
+		marcas: [...new Set((params.get("filter_marcas") ?? "").split(",").filter(Boolean))],
+		categoria: params.get("filter_categoria") ?? "",
 		porPagina: OPCIONES_POR_PAGINA.includes(n) ? n : POR_PAGINA,
 	};
 }
@@ -27,11 +30,56 @@ export function parseFiltros(params: URLSearchParams): Filtros {
 /** URL del listado con esos filtros; los valores por defecto no se escriben. */
 export function urlListado(base: string, f: Filtros, pagina = 1): string {
 	const qs = new URLSearchParams();
-	if (f.marca) qs.set("filter_marcas", f.marca);
+	if (f.marcas.length) qs.set("filter_marcas", f.marcas.join(","));
+	if (f.categoria) qs.set("filter_categoria", f.categoria);
 	if (f.orden !== "menu_order") qs.set("orderby", f.orden);
 	if (f.porPagina !== POR_PAGINA) qs.set("per_page", String(f.porPagina));
-	const query = qs.toString();
+	const query = qs.toString().replaceAll("%2C", ",");
 	return (pagina > 1 ? `${base}page/${pagina}/` : base) + (query ? `?${query}` : "");
+}
+
+/** Agrega la marca si no está elegida, o la quita si ya lo está. */
+export function alternarMarca(marcas: string[], slug: string): string[] {
+	return marcas.includes(slug) ? marcas.filter((m) => m !== slug) : [...marcas, slug];
+}
+
+export interface NodoCategoria {
+	slug: string;
+	label: string;
+	children?: NodoCategoria[];
+}
+
+export interface CategoriaConConteo {
+	slug: string;
+	label: string;
+	cantidad: number;
+	children: CategoriaConConteo[];
+}
+
+/** Slugs de una categoría y todas sus descendientes. */
+export function slugsDeRama(nodo: NodoCategoria): Set<string> {
+	return new Set([nodo.slug, ...(nodo.children ?? []).flatMap((h) => [...slugsDeRama(h)])]);
+}
+
+export function buscarCategoria<T extends NodoCategoria>(arbol: T[], slug: string): T | undefined {
+	for (const n of arbol) {
+		const encontrada = n.slug === slug ? n : buscarCategoria((n.children ?? []) as T[], slug);
+		if (encontrada) return encontrada;
+	}
+	return undefined;
+}
+
+/**
+ * Árbol reducido a las categorías con productos, con su cantidad (incluye subcategorías).
+ * `porProducto` tiene los slugs de categoría de cada producto.
+ */
+export function contarCategorias(arbol: NodoCategoria[], porProducto: string[][]): CategoriaConConteo[] {
+	return arbol.flatMap((n) => {
+		const rama = slugsDeRama(n);
+		const cantidad = porProducto.filter((slugs) => slugs.some((s) => rama.has(s))).length;
+		if (cantidad === 0) return [];
+		return [{ slug: n.slug, label: n.label, cantidad, children: contarCategorias(n.children ?? [], porProducto) }];
+	});
 }
 
 export interface MarcaConConteo {
