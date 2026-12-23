@@ -56,18 +56,23 @@ const descripcion = elegida
 	: textoMarca && textoPlano(textoMarca).slice(0, 160);
 ---
 
-<Base title={ruta.pagina > 1 ? `${titulo} – Página ${ruta.pagina}` : titulo} description={descripcion || undefined} canonical={canonical}>
-	<h1>{titulo}</h1>
-	{!elegida && textoMarca && <div class="descripcion-marca" set:html={textoMarca} />}
+<Base title={ruta.pagina > 1 ? `${titulo} – Página ${ruta.pagina}` : titulo} encabezado={titulo} description={descripcion || undefined} canonical={canonical}>
 	<Listado
 		productos={visibles}
 		categorias={contarCategorias(categorias, deLaMarca.map((p) => slugsDe(p.id)))}
 		categoriaElegida={elegida}
 		baseMarca={baseMarca}
 		tituloCategorias={`Categorías de ${marca.label}`}
+		migas={[
+			{ label: "Marcas", href: "/marcas/" },
+			{ label: marca.label, href: elegida && baseMarca },
+			...(elegida ? [{ label: elegida.label }] : []),
+		]}
 		base={base}
 		pagina={ruta.pagina}
 		cotizacion={ajustes.cotizacion}
 		mostrarPrecios={ajustes.mostrarPrecios}
-	/>
+	>
+		{!elegida && textoMarca && <div class="texto descripcion-marca" set:html={textoMarca} />}
+	</Listado>
 </Base>

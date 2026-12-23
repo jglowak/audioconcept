@@ -2,27 +2,37 @@
 import { Image } from "emdash/ui";
 import type { Producto } from "../lib/catalogo";
 import { formatearPrecio } from "../lib/orden-front";
+import Icono from "./Icono.astro";
 
 interface Props {
 	producto: Producto;
 	mostrarPrecio: boolean;
 }
 const { producto: p, mostrarPrecio } = Astro.props;
+const url = `/producto/${p.slug}/`;
 ---
 
 <li class="card">
-	<a href={`/producto/${p.slug}/`}>
-		{p.imagen ? <Image image={p.imagen} alt={p.imagen.alt || p.titulo} /> : <div class="placeholder" />}
-		{p.marcas[0] && <span class="marca">{p.marcas[0].label}</span>}
-		<h3>{p.titulo}</h3>
-		{
-			mostrarPrecio && (
-				<p class="precio">
-					{p.precioAnterior !== null && <del>{formatearPrecio(p.precioAnterior, p.moneda)}</del>}
-					{formatearPrecio(p.precio, p.moneda)}
-				</p>
-			)
-		}
-		{p.estadoStock === "sin_stock" && <span class="stock">Sin stock</span>}
-	</a>
+	<div class="foto">
+		<a href={url} tabindex="-1" aria-hidden="true">
+			{p.imagen && <Image image={p.imagen} alt={p.imagen.alt || p.titulo} />}
+		</a>
+		{/* Solo se ven con el mouse (o el foco del teclado) sobre la foto. */}
+		<div class="acciones">
+			<button type="button" data-vista-rapida={url} aria-label={`Vista rápida de ${p.titulo}`} title="Vista rápida"><Icono nombre="ver" /></button>
+			<button type="button" data-lista="comparar" data-slug={p.slug} aria-pressed="false" aria-label={`Comparar ${p.titulo}`} title="Comparar"><Icono nombre="comparar" /></button>
+			<button type="button" data-lista="deseos" data-slug={p.slug} aria-pressed="false" aria-label={`Agregar ${p.titulo} a la lista de deseos`} title="Lista de deseos"><Icono nombre="deseos" /></button>
+		</div>
+	</div>
+	<h3><a href={url}>{p.titulo}</a></h3>
+	{p.marcas[0] && <a class="marca" href={`/marcas/${p.marcas[0].slug}/`}>{p.marcas[0].label}</a>}
+	{
+		mostrarPrecio && (
+			<p class="precio">
+				{p.precioAnterior !== null && <del>{formatearPrecio(p.precioAnterior, p.moneda)}</del>}
+				{formatearPrecio(p.precio, p.moneda)}
+			</p>
+		)
+	}
+	{p.estadoStock === "sin_stock" && <span class="stock">Sin stock</span>}
 </li>

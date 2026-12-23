@@ -19,11 +19,11 @@ setCache(Astro, [cacheHint, ...cacheHints]);
 const canonical = new URL(pagina === 1 ? "/productos/" : `/productos/page/${pagina}/`, Astro.site ?? Astro.url).href;
 ---
 
-<Base title={pagina > 1 ? `Productos – Página ${pagina}` : "Productos"} canonical={canonical}>
-	<h1>Productos</h1>
+<Base title={pagina > 1 ? `Productos – Página ${pagina}` : "Productos"} encabezado="Productos" canonical={canonical}>
 	<Listado
 		productos={productos}
 		categorias={categoriasParaMarcas(categorias, productos, marcas, slugsDe)}
+		migas={[{ label: "Productos" }]}
 		base="/productos/"
 		pagina={pagina}
 		cotizacion={ajustes.cotizacion}

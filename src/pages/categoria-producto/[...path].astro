@@ -14,11 +14,15 @@ const { categorias, cacheHint } = await getCategorias();
 // Recorre el árbol siguiendo los segmentos de la URL.
 let nivel = categorias;
 let termino: Categoria | undefined;
+const migas: { label: string; href?: string }[] = [{ label: "Productos", href: "/productos/" }];
 for (const seg of ruta.segmentos) {
 	termino = nivel.find((t) => t.slug === seg);
 	if (!termino) return Astro.rewrite("/404/");
 	nivel = termino.children ?? [];
+	const href = `/categoria-producto/${ruta.segmentos.slice(0, migas.length).join("/")}/`;
+	migas.push({ label: termino.label, href });
 }
+delete migas.at(-1)!.href;
 const { marcas } = parseFiltros(Astro.url.searchParams);
 
 const [{ productos, cacheHints }, ajustes, slugsDe] = await Promise.all([
@@ -33,12 +37,12 @@ const base = `/categoria-producto/${ruta.segmentos.join("/")}/`;
 const canonical = new URL(ruta.pagina === 1 ? base : `${base}page/${ruta.pagina}/`, Astro.site ?? Astro.url).href;
 ---
 
-<Base title={termino!.label} description={termino!.description} canonical={canonical}>
-	<h1>{termino!.label}</h1>
+<Base title={termino!.label} encabezado={termino!.label} description={termino!.description} canonical={canonical}>
 	<Listado
 		productos={enCategoria}
 		categorias={categoriasParaMarcas(categorias, productos, marcas, slugsDe)}
 		categoriaElegida={termino}
+		migas={migas}
 		base={base}
 		pagina={ruta.pagina}
 		cotizacion={ajustes.cotizacion}

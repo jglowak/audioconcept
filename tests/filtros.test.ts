@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { alternarMarca, categoriasParaMarcas, contarCategorias, contarMarcas, paginar, paginasVisibles, parseFiltros, urlListado } from "../src/lib/filtros-front.ts";
+import { alternarMarca, categoriasParaMarcas, contarCategorias, contarMarcas, paginar, paginasVisibles, parseFiltros, rutaDeCategoria, urlListado } from "../src/lib/filtros-front.ts";
 import { parseRestoMarca } from "../src/lib/rutas.ts";
 
 const leer = (qs: string) => parseFiltros(new URLSearchParams(qs));
@@ -78,4 +78,10 @@ test("rutas de marca: página, categoría o ambas", () => {
 	assert.deepEqual(parseRestoMarca("dacs"), { categoria: "dacs", pagina: 1 });
 	assert.deepEqual(parseRestoMarca("dacs/page/3"), { categoria: "dacs", pagina: 3 });
 	for (const mala of ["page", "page/0", "dacs/page/x", "hi-fi-stereo/dacs"]) assert.equal(parseRestoMarca(mala), null);
+});
+
+test("rutaDeCategoria devuelve el camino completo", () => {
+	const arbol = [{ slug: "bafles", label: "Bafles", children: [{ slug: "columnas", label: "Columnas" }] }];
+	assert.deepEqual(rutaDeCategoria(arbol, "columnas")?.map((c) => c.slug), ["bafles", "columnas"]);
+	assert.equal(rutaDeCategoria(arbol, "no-existe"), undefined);
 });

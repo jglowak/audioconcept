@@ -1,23 +1,79 @@
 ---
 import Base from "../layouts/Base.astro";
+import GrillaMarcas from "../components/GrillaMarcas.astro";
+import Icono, { type NombreIcono } from "../components/Icono.astro";
 import ProductoCard from "../components/ProductoCard.astro";
-import { getAjustes, getProductos, setCache } from "../lib/catalogo";
+import hero from "../assets/hero.webp";
+import { getAjustes, getCategorias, getProductos, setCache } from "../lib/catalogo";
+import { rutaDeCategoria } from "../lib/filtros-front";
 import { ordenar } from "../lib/orden-front";
 
-const [{ productos, cacheHints }, ajustes] = await Promise.all([getProductos(), getAjustes()]);
-setCache(Astro, cacheHints);
+const [{ productos, cacheHints }, ajustes, { categorias, cacheHint }] = await Promise.all([
+	getProductos(),
+	getAjustes(),
+	getCategorias(),
+]);
+setCache(Astro, [cacheHint, ...cacheHints]);
 // Destacados de la home: siempre en el orden manual.
 const marcados = productos.filter((p) => p.destacado);
 // Si no hay ninguno marcado como destacado, se muestran los primeros del orden manual.
 const destacados = ordenar(marcados.length ? marcados : productos, "menu_order", ajustes.cotizacion).slice(0, 12);
+const novedades = ordenar(productos, "date", ajustes.cotizacion).slice(0, 12);
+
+const conIcono: NombreIcono[] = ["hi-fi-stereo", "home-theater", "bafles", "giradiscos", "auriculares", "accesorios"];
+const accesos = conIcono.flatMap((slug) => {
+	const ruta = rutaDeCategoria(categorias, slug);
+	return ruta ? [{ slug, label: ruta.at(-1)!.label, href: `/categoria-producto/${ruta.map((c) => c.slug).join("/")}/` }] : [];
+});
 ---
 
-<Base title="Audioconcept" canonical={new URL("/", Astro.site ?? Astro.url).href}>
-	<section>
-		<h2>Destacados</h2>
-		<ul class="grid">
+<Base
+	title="Audioconcept"
+	description="Distribuidores oficiales de Bose, B&W, KEF, Focal, Marantz y +20 marcas premium de audio HiFi. Asesoramiento experto. Envíos a toda Argentina."
+	canonical={new URL("/", Astro.site ?? Astro.url).href}
+	completa
+>
+	<section class="hero">
+		<img src={hero.src} width={hero.width} height={hero.height} alt="" fetchpriority="high" />
+		<div class="contenedor">
+			<h1>Equipos de audio HiFi</h1>
+			<h2>
+				«La amplitud y profundidad de emoción que ofrece la música en un sistema de sonido de calidad es <em>inigualable</em>.»
+			</h2>
+			<p>
+				Si realmente quiere experimentar todo lo que la música tiene para ofrecerle, debe oír lo que una correcta
+				configuración puede lograr.
+			</p>
+			<a class="boton" href="/productos/">Explorar equipos</a>
+		</div>
+	</section>
+
+	<section class="contenedor seccion">
+		<div class="solapas">
+			<div role="tablist" aria-label="Productos">
+				<button type="button" role="tab" id="solapa-destacados" aria-controls="destacados" aria-selected="true">Destacados</button>
+				<button type="button" role="tab" id="solapa-novedades" aria-controls="novedades" aria-selected="false" tabindex="-1">Novedades</button>
+			</div>
+			<a href="/productos/">Ver todos los productos <Icono nombre="flecha" size={18} /></a>
+		</div>
+		<ul class="grid" id="destacados" role="tabpanel" aria-labelledby="solapa-destacados">
 			{destacados.map((p) => <ProductoCard producto={p} mostrarPrecio={ajustes.mostrarPrecios} />)}
 		</ul>
-		<p><a href="/productos/">Ver todos los productos</a></p>
+		<ul class="grid" id="novedades" role="tabpanel" aria-labelledby="solapa-novedades" hidden>
+			{novedades.map((p) => <ProductoCard producto={p} mostrarPrecio={ajustes.mostrarPrecios} />)}
+		</ul>
+		<p class="centrado"><a class="boton oscuro" href="/productos/">Ver todos los productos</a></p>
+	</section>
+
+	<section class="contenedor seccion">
+		<h2 class="titulo">Categorías</h2>
+		<ul class="accesos">
+			{accesos.map((c) => <li><a href={c.href}><Icono nombre={c.slug} size={64} />{c.label}</a></li>)}
+		</ul>
+	</section>
+
+	<section class="contenedor seccion">
+		<h2 class="titulo">Somos distribuidores oficiales de las siguientes marcas</h2>
+		<GrillaMarcas plegable />
 	</section>
 </Base>

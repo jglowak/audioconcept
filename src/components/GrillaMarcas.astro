@@ -1,0 +1,37 @@
+---
+/** Todas las marcas con su logo, alfabéticas. Cada una enlaza a su página. */
+import { getTaxonomyTermsWithCacheHint } from "emdash";
+import { setCache } from "../lib/catalogo";
+import { logoDeMarca } from "../lib/marcas-logos";
+
+interface Props {
+	/** En el celular muestra las primeras y un botón para ver el resto. */
+	plegable?: boolean;
+}
+const { data, cacheHint } = await getTaxonomyTermsWithCacheHint("marca");
+setCache(Astro, [cacheHint]);
+const marcas = [...data].sort((a, b) => a.label.localeCompare(b.label, "es"));
+const { plegable } = Astro.props;
+---
+
+<ul class:list={["marcas", { plegada: plegable }]} id="grilla-marcas">
+	{
+		marcas.map((m) => {
+			const logo = logoDeMarca(m.slug);
+			return (
+				<li>
+					<a href={`/marcas/${m.slug}/`}>
+						{logo ? <img src={logo} alt={m.label} width="320" height="150" loading="lazy" decoding="async" /> : <span>{m.label}</span>}
+					</a>
+				</li>
+			);
+		})
+	}
+</ul>
+{
+	plegable && (
+		<button type="button" class="boton claro ver-marcas" aria-controls="grilla-marcas" data-ver-marcas>
+			Ver las {marcas.length} marcas
+		</button>
+	)
+}

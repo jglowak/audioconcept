@@ -17,7 +17,9 @@ import {
 	urlListado,
 } from "../lib/filtros-front";
 import { ORDENES, ordenar } from "../lib/orden-front";
+import Icono from "./Icono.astro";
 import BarraFiltros from "./BarraFiltros.astro";
+import Migas from "./Migas.astro";
 import ProductoCard from "./ProductoCard.astro";
 
 interface Props {
@@ -29,6 +31,7 @@ interface Props {
 	/** En una página de marca, su URL: las categorías cuelgan de ella y no hay filtro de marcas. */
 	baseMarca?: string;
 	tituloCategorias?: string;
+	migas: { label: string; href?: string }[];
 	/** URL base del listado, con barra final. Ej: "/productos/" */
 	base: string;
 	pagina: number;
@@ -42,6 +45,7 @@ const {
 	categoriaElegida,
 	baseMarca,
 	tituloCategorias,
+	migas,
 	base,
 	pagina,
 	cotizacion,
@@ -91,9 +95,11 @@ const urlPagina = (n: number) => urlListado(base, filtros, n);
 	/>
 
 	<div class="resultados">
+		<slot />
+		<Migas items={migas} />
 		<div class="herramientas">
 			<button type="button" class="abrir-filtros" data-abrir-filtros aria-expanded="false" aria-controls="barra-filtros">
-				☰ Ver filtros
+				<Icono nombre="menu" size={20} /> Ver filtros
 			</button>
 			{
 				items.length > 0 && (

@@ -1,11 +1,16 @@
 ---
+import "@fontsource-variable/raleway/wght.css";
+import raleway from "@fontsource-variable/raleway/files/raleway-latin-wght-normal.woff2?url";
 import "../styles/base.css";
 import { getMenuWithCacheHint, getSiteSettingsWithCacheHint } from "emdash";
 import { EmDashHead, EmDashBodyStart, EmDashBodyEnd } from "emdash/ui";
 import { createPublicPageContext } from "emdash/page";
 import LiveSearch from "emdash/ui/search";
 import { resolveStarterSiteIdentity } from "../utils/site-identity";
+import Icono from "../components/Icono.astro";
+import logo from "../assets/logo.png";
 import { CACHE_MAX_AGE } from "../lib/catalogo";
+import { EMAIL, REDES, TELEFONO, urlWhatsApp } from "../lib/contacto";
 
 interface Props {
 	title: string;
@@ -13,11 +18,17 @@ interface Props {
 	description?: string | null;
 	image?: string | null;
 	canonical?: string | null;
+	/** Título h1 en la franja blanca de arriba. Sin él, la página pone el suyo. */
+	encabezado?: string;
+	/** El contenido ocupa todo el ancho (home). */
+	completa?: boolean;
+	/** Páginas personales que no deben aparecer en Google. */
+	noindex?: boolean;
 	/** Pass content reference for plugin page contributions on content pages */
 	content?: { collection: string; id: string; slug?: string | null };
 }
 
-const { title, pageTitle, description, image, canonical, content } =
+const { title, pageTitle, description, image, canonical, content, encabezado, completa, noindex } =
 	Astro.props;
 const [settingsResult, menuResult] = await Promise.all([
 	getSiteSettingsWithCacheHint(),
@@ -43,6 +54,10 @@ const titleIncludesSiteName =
 const fullTitle = titleIncludesSiteName ? title : `${title} - ${siteTitle}`;
 const pageDescription = description ?? siteTagline;
 const menu = menuResult.data;
+const actual = Astro.url.pathname;
+// "Productos" también queda marcado en las categorías y las fichas.
+const esActual = (url: string) =>
+	url === "/" ? actual === "/" : actual.startsWith(url) || (url === "/productos/" && /^\/(producto|categoria-producto)\//.test(actual));
 
 const pageCtx = createPublicPageContext({
 	Astro,
@@ -64,44 +79,99 @@ const pageCtx = createPublicPageContext({
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>{fullTitle}</title>
+		{noindex && <meta name="robots" content="noindex, follow" />}
+		<link rel="preload" href={raleway} as="font" type="font/woff2" crossorigin />
 		<EmDashHead page={pageCtx} />
 	</head>
 	<body>
 		<EmDashBodyStart page={pageCtx} />
 
-		<header>
-			<nav>
-				<a href="/">
+		<a class="saltar" href="#contenido">Ir al contenido</a>
+		<header class="cabecera">
+			<div class="contenedor">
+				<button type="button" class="solo-celular" data-abrir="menu-principal" aria-expanded="false" aria-controls="menu-principal" aria-label="Menú">
+					<Icono nombre="menu" size={26} />
+				</button>
+				<a class="logo" href="/">
 					{
 						siteLogo ? (
-							<img
-								src={siteLogo.url}
-								alt={siteLogo.alt || siteTitle}
-								style="height:48px;width:auto;margin:-8px 0;display:block;"
-							/>
+							<img src={siteLogo.url} alt={siteLogo.alt || siteTitle} />
 						) : (
-							siteTitle
+							<img src={logo.src} alt={siteTitle} width={logo.width} height={logo.height} />
 						)
 					}
 				</a>
-				{
-					menu?.items.map((item) => (
-						<a
-							href={item.url}
-							target={item.target}
-							rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
-						>
-							{item.label}
-						</a>
-					))
-				}
-				<LiveSearch placeholder="Buscar…" collections={["productos", "pages"]} />
-			</nav>
+				<nav id="menu-principal" aria-label="Principal">
+					{
+						menu?.items.map((item) => (
+							<a
+								href={item.url}
+								target={item.target}
+								rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
+								aria-current={esActual(item.url) ? "page" : undefined}
+							>
+								{item.label}
+							</a>
+						))
+					}
+				</nav>
+				<div class="atajos">
+					<a class="solo-pc" href="/wishlist/" aria-label="Lista de deseos"><Icono nombre="deseos" size={24} /><span data-cuenta="deseos">0</span></a>
+					<a class="solo-pc" href="/compare/" aria-label="Comparar"><Icono nombre="comparar" size={24} /><span data-cuenta="comparar">0</span></a>
+					<button type="button" data-abrir="buscador" aria-expanded="false" aria-controls="buscador" aria-label="Buscar">
+						<Icono nombre="buscar" size={24} />
+					</button>
+				</div>
+			</div>
+			<div id="buscador" hidden>
+				<div class="contenedor">
+					<LiveSearch placeholder="Buscar productos…" collections={["productos", "pages"]} showSnippets={false}>
+						<div slot="loading" class="emdash-live-search-loading">Buscando…</div>
+						<div slot="no-results" class="emdash-live-search-no-results">No encontramos resultados.</div>
+					</LiveSearch>
+				</div>
+			</div>
 		</header>
 
-		<main>
-			<slot />
+		<main id="contenido">
+			{encabezado && <div class="encabezado"><h1>{encabezado}</h1></div>}
+			{completa ? <slot /> : <div class="contenedor pagina"><slot /></div>}
 		</main>
+
+		<footer class="pie">
+			<nav aria-label="Pie de página">
+				<a href="/productos/">Productos</a>
+				<a href="/nosotros/">Nosotros</a>
+				<a href="/contacto/">Contacto</a>
+			</nav>
+			<p>
+				Caballito, CABA, Argentina | Tel. <a href={`tel:${TELEFONO.replaceAll("-", "")}`}>{TELEFONO}</a> | Mail:
+				<a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+			</p>
+			<div class="redes">
+				{REDES.map((r) => <a href={r.url} aria-label={r.nombre} rel="noopener"><Icono nombre={r.icono} size={26} /></a>)}
+			</div>
+			<p class="derechos">AUDIOCONCEPT {new Date().getFullYear()}</p>
+		</footer>
+
+		<nav class="barra-celular" aria-label="Accesos rápidos">
+			<a href="/productos/"><Icono nombre="tienda" size={24} />Tienda</a>
+			<a href="/wishlist/"><Icono nombre="deseos" size={24} /><span>Deseos <b data-cuenta="deseos">0</b></span></a>
+			<a href="/compare/"><Icono nombre="comparar" size={24} /><span>Comparar <b data-cuenta="comparar">0</b></span></a>
+			<a href={urlWhatsApp("Hola! Quiero hacer una consulta.")}><Icono nombre="whatsapp" size={24} />WhatsApp</a>
+		</nav>
+
+		<dialog id="vista-rapida" aria-label="Vista rápida">
+			<button type="button" class="cerrar" data-cerrar aria-label="Cerrar"><Icono nombre="cerrar" size={24} /></button>
+			<div data-contenido></div>
+		</dialog>
+		<dialog id="foto-grande" aria-label="Foto ampliada">
+			<button type="button" class="cerrar" data-cerrar aria-label="Cerrar"><Icono nombre="cerrar" size={24} /></button>
+			<img alt="" />
+		</dialog>
+		<script>
+			import "../scripts/tienda.ts";
+		</script>
 
 		<EmDashBodyEnd page={pageCtx} />
 	</body>

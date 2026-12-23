@@ -1,0 +1,19 @@
+---
+interface Props {
+	/** Del inicio a la página actual; la última va sin enlace. */
+	items: { label: string; href?: string }[];
+}
+const { items } = Astro.props;
+---
+
+<nav class="migas" aria-label="Ruta de navegación">
+	<a href="/">Inicio</a>
+	{
+		items.map((i) => (
+			<>
+				<span aria-hidden="true">/</span>
+				{i.href ? <a href={i.href}>{i.label}</a> : <span aria-current="page">{i.label}</span>}
+			</>
+		))
+	}
+</nav>
