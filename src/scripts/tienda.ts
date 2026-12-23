@@ -108,6 +108,12 @@ function elegirSolapa(solapa: HTMLElement) {
 document.addEventListener("click", (e) => {
 	const t = e.target as HTMLElement;
 	if (t instanceof HTMLDialogElement) return t.close(); // clic en el fondo
+	const consultar = t.closest<HTMLElement>("[data-consultar]");
+	const dialogo = consultar && $<HTMLDialogElement>(".dialogo-consulta", consultar.closest("[data-ficha]")!);
+	if (dialogo) {
+		e.preventDefault(); // sin JavaScript el enlace abre el correo
+		return dialogo.showModal();
+	}
 	const b = t.closest<HTMLElement>("button");
 	if (!b) return;
 	if (b.dataset.lista) {
@@ -145,6 +151,50 @@ document.addEventListener("keydown", (e) => {
 	const otra = solapas[(solapas.indexOf(t) + (e.key === "ArrowRight" ? 1 : -1) + solapas.length) % solapas.length]!;
 	elegirSolapa(otra);
 	otra.focus();
+});
+
+// — Formularios de consulta —
+function marcarErrores(form: HTMLFormElement, errores: Record<string, string>) {
+	for (const aviso of $$(".error", form)) aviso.textContent = "";
+	let primero: HTMLElement | undefined;
+	for (const campo of $$<HTMLInputElement>("[aria-describedby]", form)) {
+		const error = errores[campo.name];
+		campo.setAttribute("aria-invalid", String(Boolean(error)));
+		if (!error) continue;
+		campo.parentElement!.querySelector(".error")!.textContent = error;
+		primero ??= campo;
+	}
+	primero?.focus();
+}
+document.addEventListener("submit", async (e) => {
+	const form = e.target as HTMLFormElement;
+	if (!("consulta" in form.dataset)) return;
+	e.preventDefault();
+	const estado = $(".estado", form)!;
+	const boton = $<HTMLButtonElement>('[type="submit"]', form)!;
+	estado.textContent = "Enviando…";
+	boton.disabled = true;
+	try {
+		const r = await fetch(form.action, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(Object.fromEntries(new FormData(form))),
+		});
+		const { data, error } = (await r.json()) as {
+			data?: { enviada: boolean; errores?: Record<string, string> };
+			error?: { message: string };
+		};
+		marcarErrores(form, data?.errores ?? {});
+		if (data?.enviada) {
+			form.reset();
+			estado.textContent = "¡Gracias! Recibimos tu consulta y te vamos a responder a la brevedad.";
+		} else if (r.status === 429) estado.textContent = error!.message;
+		else if (data?.errores) estado.textContent = "Revisá los datos marcados.";
+		else throw new Error(String(r.status));
+	} catch {
+		estado.textContent = "No pudimos enviar la consulta. Probá de nuevo o escribinos por WhatsApp.";
+	}
+	boton.disabled = false;
 });
 window.addEventListener("storage", () => pintarListas());
 
