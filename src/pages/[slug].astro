@@ -1,13 +1,16 @@
 ---
 import { getEmDashEntry, getSeoMeta, decodeSlug, getSiteSettings } from "emdash";
 import { PortableText } from "emdash/ui";
+import GrillaMarcas from "../components/GrillaMarcas.astro";
+import Icono from "../components/Icono.astro";
 import Base from "../layouts/Base.astro";
+import { EMAIL, urlWhatsApp } from "../lib/contacto";
 import { resolveStarterSiteIdentity } from "../utils/site-identity";
 
 const slug = decodeSlug(Astro.params.slug);
 
 if (!slug) {
-	return Astro.rewrite("/404");
+	return Astro.rewrite("/404/");
 }
 
 const { entry: page, error, cacheHint } = await getEmDashEntry("pages", slug);
@@ -16,8 +19,15 @@ if (error) throw error;
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
 if (!page) {
-	return Astro.rewrite("/404");
+	return Astro.rewrite("/404/");
 }
+
+// El contenido viene de WordPress: el formulario de contacto era un shortcode, que acá no existe.
+const FORMULARIO = /\[contact-form-7\b[^\]]*\]/g;
+const bloques: any[] = Array.isArray(page.data.content) ? page.data.content : [];
+const conFormulario = bloques.some((b) => typeof b.html === "string" && b.html.search(FORMULARIO) >= 0);
+const contenido = bloques.map((b) => (typeof b.html === "string" ? { ...b, html: b.html.replace(FORMULARIO, "") } : b));
+
 const { siteTitle } = resolveStarterSiteIdentity(await getSiteSettings());
 
 const seo = getSeoMeta(page, {
@@ -33,11 +43,19 @@ const seo = getSeoMeta(page, {
 	pageTitle={seo.ogTitle}
 	description={seo.description}
 	canonical={seo.canonical}
+	encabezado={page.data.title}
 	content={{ collection: "pages", id: page.data.id, slug }}
 >
-	<article>
-		<h1 {...page.edit.title}>{page.data.title}</h1>
-
-		<PortableText value={page.data.content} />
+	<article class="texto">
+		<PortableText value={contenido} />
 	</article>
+	{
+		conFormulario && (
+			<div class="consultas">
+				<a class="whatsapp" href={urlWhatsApp("Hola, quiero hacer una consulta.")} rel="noopener"><Icono nombre="whatsapp" size={24} />Escribir por WhatsApp</a>
+				<a class="email" href={`mailto:${EMAIL}`}><Icono nombre="email" size={24} />Escribir por email</a>
+			</div>
+		)
+	}
+	{slug === "nosotros" && <GrillaMarcas />}
 </Base>

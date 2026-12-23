@@ -1,0 +1,61 @@
+---
+/** Ícono en línea: colección Phosphor (trazo fino) y los propios de src/icons. */
+import arrowRight from "@phosphor-icons/core/light/arrow-right-light.svg?raw";
+import envelope from "@phosphor-icons/core/light/envelope-simple-light.svg?raw";
+import eye from "@phosphor-icons/core/light/eye-light.svg?raw";
+import facebook from "@phosphor-icons/core/light/facebook-logo-light.svg?raw";
+import headphones from "@phosphor-icons/core/light/headphones-light.svg?raw";
+import heart from "@phosphor-icons/core/light/heart-light.svg?raw";
+import instagram from "@phosphor-icons/core/light/instagram-logo-light.svg?raw";
+import linkedin from "@phosphor-icons/core/light/linkedin-logo-light.svg?raw";
+import list from "@phosphor-icons/core/light/list-light.svg?raw";
+import lupa from "@phosphor-icons/core/light/magnifying-glass-light.svg?raw";
+import pinterest from "@phosphor-icons/core/light/pinterest-logo-light.svg?raw";
+import shuffle from "@phosphor-icons/core/light/shuffle-light.svg?raw";
+import storefront from "@phosphor-icons/core/light/storefront-light.svg?raw";
+import telegram from "@phosphor-icons/core/light/telegram-logo-light.svg?raw";
+import whatsapp from "@phosphor-icons/core/light/whatsapp-logo-light.svg?raw";
+import x from "@phosphor-icons/core/light/x-light.svg?raw";
+import xLogo from "@phosphor-icons/core/light/x-logo-light.svg?raw";
+import accesorios from "../icons/accesorios.svg?raw";
+import bafles from "../icons/bafles.svg?raw";
+import giradiscos from "../icons/giradiscos.svg?raw";
+import hiFiStereo from "../icons/hi-fi-stereo.svg?raw";
+import homeTheater from "../icons/home-theater.svg?raw";
+
+const iconos = {
+	accesorios,
+	auriculares: headphones,
+	bafles,
+	buscar: lupa,
+	cerrar: x,
+	comparar: shuffle,
+	deseos: heart,
+	email: envelope,
+	facebook,
+	flecha: arrowRight,
+	giradiscos,
+	"hi-fi-stereo": hiFiStereo,
+	"home-theater": homeTheater,
+	instagram,
+	linkedin,
+	menu: list,
+	pinterest,
+	telegram,
+	tienda: storefront,
+	ver: eye,
+	whatsapp,
+	x: xLogo,
+};
+
+export type NombreIcono = keyof typeof iconos;
+
+interface Props {
+	nombre: NombreIcono;
+	size?: number;
+}
+const { nombre, size = 22 } = Astro.props;
+const svg = iconos[nombre].replace("<svg ", `<svg class="icono" aria-hidden="true" width="${size}" height="${size}" `);
+---
+
+<Fragment set:html={svg} />

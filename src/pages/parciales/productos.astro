@@ -1,0 +1,70 @@
+---
+/**
+ * Fragmento HTML para la lista de deseos y el comparador: ?vista=deseos|comparar&p=slug,slug
+ * Respeta el orden pedido e ignora los productos que ya no existen.
+ */
+import { getEmDashEntry } from "emdash";
+import { Image } from "emdash/ui";
+import ProductoCard from "../../components/ProductoCard.astro";
+import { getAjustes, getProductos } from "../../lib/catalogo";
+import { MAX_COMPARAR } from "../../lib/listas";
+import { formatearPrecio } from "../../lib/orden-front";
+import { textoDePortableText } from "../../lib/texto";
+
+export const partial = true;
+Astro.response.headers.set("X-Robots-Tag", "noindex");
+
+const comparar = Astro.url.searchParams.get("vista") === "comparar";
+const pedidos = (Astro.url.searchParams.get("p") ?? "").split(",").filter(Boolean);
+const [{ productos }, ajustes] = await Promise.all([getProductos(), getAjustes()]);
+const porSlug = new Map(productos.map((p) => [p.slug, p]));
+const items = pedidos.flatMap((s) => porSlug.get(s) ?? []).slice(0, comparar ? MAX_COMPARAR : 100);
+const detalles = comparar ? await Promise.all(items.map((p) => getEmDashEntry("productos", p.slug))) : [];
+const dato = (i: number) => (detalles[i]?.entry?.data ?? {}) as Record<string, any>;
+---
+
+{
+	!comparar && items.length > 0 && (
+		<ul class="grid">
+			{items.map((p) => <ProductoCard producto={p} mostrarPrecio={ajustes.mostrarPrecios} />)}
+		</ul>
+	)
+}
+{
+	comparar && items.length > 0 && (
+		<div class="comparador">
+			<table>
+				<tbody>
+					<tr>
+						<th scope="row">Producto</th>
+						{items.map((p) => (
+							<td>
+								{p.imagen && <Image image={p.imagen} alt="" />}
+								<a href={`/producto/${p.slug}/`}>{p.titulo}</a>
+								<button type="button" data-lista="comparar" data-slug={p.slug} aria-pressed="true" aria-label={`Quitar ${p.titulo}`}>Quitar</button>
+							</td>
+						))}
+					</tr>
+					{ajustes.mostrarPrecios && (
+						<tr>
+							<th scope="row">Precio</th>
+							{items.map((p) => <td><strong>{formatearPrecio(p.precio, p.moneda)}</strong></td>)}
+						</tr>
+					)}
+					<tr>
+						<th scope="row">Marca</th>
+						{items.map((p) => <td>{p.marcas[0]?.label ?? "–"}</td>)}
+					</tr>
+					<tr>
+						<th scope="row">Descripción</th>
+						{items.map((_, i) => <td>{textoDePortableText(dato(i).descripcion_corta, 400) || "–"}</td>)}
+					</tr>
+					<tr>
+						<th scope="row">SKU</th>
+						{items.map((_, i) => <td>{dato(i).sku ?? "–"}</td>)}
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	)
+}

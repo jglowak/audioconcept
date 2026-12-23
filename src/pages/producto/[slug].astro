@@ -2,8 +2,14 @@
 import { decodeSlug, getEmDashEntry, getEntryTerms, getSeoMeta, getSiteSettings } from "emdash";
 import { Image, PortableText } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
-import { getAjustes } from "../../lib/catalogo";
-import { formatearPrecio } from "../../lib/orden-front";
+import Icono from "../../components/Icono.astro";
+import Migas from "../../components/Migas.astro";
+import ProductoCard from "../../components/ProductoCard.astro";
+import { getAjustes, getCategorias, getProductos, getSlugsDeCategoria, setCache } from "../../lib/catalogo";
+import { EMAIL, urlWhatsApp } from "../../lib/contacto";
+import { filtrarPorCategoria, rutaDeCategoria } from "../../lib/filtros-front";
+import { logoDeMarca } from "../../lib/marcas-logos";
+import { formatearPrecio, ordenar } from "../../lib/orden-front";
 import { textoDePortableText } from "../../lib/texto";
 
 const slug = decodeSlug(Astro.params.slug);
@@ -15,17 +21,53 @@ if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 if (!entry) return Astro.rewrite("/404/");
 
 const d = entry.data as Record<string, any>;
-const [marcas, ajustes, settings] = await Promise.all([
+const [marcas, ajustes, settings, { categorias, cacheHint: hintCategorias }, { productos, cacheHints }, slugsDe] = await Promise.all([
 	getEntryTerms("productos", d.id, "marca"),
 	getAjustes(),
 	getSiteSettings(),
+	getCategorias(),
+	getProductos(),
+	getSlugsDeCategoria(),
 ]);
+setCache(Astro, [hintCategorias, ...cacheHints]);
+
 
 const path = `/producto/${entry.id}/`;
 const site = (Astro.site ?? Astro.url).origin;
 const seo = getSeoMeta(entry, { siteTitle: settings?.title ?? "Audioconcept", siteUrl: site, path, titleSeparator: " - " });
 const resumen = textoDePortableText(d.descripcion_corta) || textoDePortableText(d.descripcion);
 const imagenUrl = d.imagen?.src ? new URL(d.imagen.src, site).href : undefined;
+
+// Categorías con su camino completo; la más específica define la ruta de navegación y los relacionados.
+const caminos = slugsDe(d.id)
+	.flatMap((s) => {
+		const camino = rutaDeCategoria(categorias, s);
+		return camino ? [camino] : [];
+	})
+	.sort((a, b) => a.length - b.length);
+const urlCamino = (camino: { slug: string }[]) => `/categoria-producto/${camino.map((c) => c.slug).join("/")}/`;
+const principal = caminos.at(-1);
+const relacionados = principal
+	? ordenar(filtrarPorCategoria(productos, principal.at(-1)!, slugsDe), "menu_order", ajustes.cotizacion)
+			.filter((p) => p.id !== d.id)
+			.slice(0, 4)
+	: [];
+
+const fotos = [d.imagen, ...(d.galeria ?? []).map((g: any) => g?.imagen)].filter(Boolean);
+const urlProducto = new URL(path, site).href;
+const consulta = `Hola! Estoy interesado en: ${d.title} - ${urlProducto}`;
+const mail = `mailto:${EMAIL}?subject=${encodeURIComponent(`Consulta por ${d.title}`)}&body=${encodeURIComponent(consulta)}`;
+const u = encodeURIComponent(urlProducto);
+const compartir = [
+	{ icono: "facebook", nombre: "Facebook", url: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+	{ icono: "x", nombre: "X", url: `https://x.com/share?url=${u}` },
+	{ icono: "email", nombre: "email", url: `mailto:?subject=${encodeURIComponent(d.title)}&body=${u}` },
+	{ icono: "pinterest", nombre: "Pinterest", url: `https://pinterest.com/pin/create/button/?url=${u}&media=${encodeURIComponent(imagenUrl ?? "")}&description=${encodeURIComponent(d.title)}` },
+	{ icono: "linkedin", nombre: "LinkedIn", url: `https://www.linkedin.com/shareArticle?mini=true&url=${u}` },
+	{ icono: "whatsapp", nombre: "WhatsApp", url: `https://api.whatsapp.com/send?text=${u}` },
+	{ icono: "telegram", nombre: "Telegram", url: `https://telegram.me/share/url?url=${u}` },
+] as const;
+const logoMarca = marcas[0] && logoDeMarca(marcas[0].slug);
 
 // Schema.org Product con la moneda que eligió el dueño para este producto.
 const jsonLd = {
@@ -61,25 +103,100 @@ const jsonLd = {
 >
 	<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 	<article class="producto">
-		<div class="galeria">
-			{d.imagen && <Image image={d.imagen} alt={d.imagen.alt || d.title} />}
-			{(d.galeria ?? []).map((g: any) => g?.imagen && <Image image={g.imagen} alt={g.imagen.alt || d.title} />)}
+		<div class="ficha" data-ficha>
+			<div class="galeria" data-galeria>
+				<div class="fotos">
+					{
+						fotos.map((f: any, i: number) => (
+							<button type="button" data-ampliar aria-label={`Ampliar foto ${i + 1} de ${d.title}`}>
+								<Image image={f} alt={f.alt || d.title} priority={i === 0} />
+							</button>
+						))
+					}
+				</div>
+				{
+					fotos.length > 1 && (
+						<div class="miniaturas">
+							{fotos.map((f: any, i: number) => (
+								<button type="button" data-foto={i} aria-label={`Ver foto ${i + 1}`} aria-current={i === 0 ? "true" : undefined}>
+									<Image image={f} alt="" />
+								</button>
+							))}
+						</div>
+					)
+				}
+			</div>
+			<div class="datos">
+				<Migas
+					items={[
+						...(principal ?? []).map((c, i) => ({ label: c.label, href: urlCamino(principal!.slice(0, i + 1)) })),
+						{ label: d.title },
+					]}
+				/>
+				<div class="nombre">
+					<div>
+						<h1 {...entry.edit.title}>{d.title}</h1>
+						{
+							ajustes.mostrarPrecios && (
+								<p class="precio">
+									{typeof d.precio_anterior === "number" && <del>{formatearPrecio(d.precio_anterior, d.moneda)}</del>}
+									{formatearPrecio(d.precio, d.moneda)}
+								</p>
+							)
+						}
+						{d.estado_stock === "sin_stock" && <p class="stock">Sin stock</p>}
+					</div>
+					{
+						marcas[0] && (
+							<a class="logo-marca" href={`/marcas/${marcas[0].slug}/`}>
+								{logoMarca ? <img src={logoMarca} alt={marcas[0].label} width="320" height="150" /> : marcas[0].label}
+							</a>
+						)
+					}
+				</div>
+				{Array.isArray(d.descripcion_corta) && <div class="texto resumen"><PortableText value={d.descripcion_corta} /></div>}
+				<div class="consultas">
+					<a class="whatsapp" href={urlWhatsApp(consulta)} rel="noopener"><Icono nombre="whatsapp" size={24} />Consultar por WhatsApp</a>
+					<a class="email" href={mail}><Icono nombre="email" size={24} />Consultar por email</a>
+				</div>
+				<div class="listas">
+					<button type="button" data-lista="comparar" data-slug={entry.id} aria-pressed="false"><Icono nombre="comparar" size={20} />Comparar</button>
+					<button type="button" data-lista="deseos" data-slug={entry.id} aria-pressed="false"><Icono nombre="deseos" size={20} />Lista de deseos</button>
+				</div>
+				<dl>
+					{d.sku && <div><dt>SKU:</dt><dd>{d.sku}</dd></div>}
+					{
+						caminos.length > 0 && (
+							<div>
+								<dt>Categorías:</dt>
+								<dd>{caminos.map((c, i) => <>{i > 0 && ", "}<a href={urlCamino(c)}>{c.at(-1)!.label}</a></>)}</dd>
+							</div>
+						)
+					}
+					<div class="compartir">
+						<dt>Compartir:</dt>
+						<dd>{compartir.map((c) => <a href={c.url} rel="noopener nofollow" target="_blank" aria-label={`Compartir por ${c.nombre}`}><Icono nombre={c.icono} size={20} /></a>)}</dd>
+					</div>
+				</dl>
+			</div>
 		</div>
-		<div>
-			{marcas[0] && <a class="marca" href={`/marcas/${marcas[0].slug}/`}>{marcas[0].label}</a>}
-			<h1 {...entry.edit.title}>{d.title}</h1>
-			{
-				ajustes.mostrarPrecios && (
-					<p class="precio">
-						{typeof d.precio_anterior === "number" && <del>{formatearPrecio(d.precio_anterior, d.moneda)}</del>}
-						{formatearPrecio(d.precio, d.moneda)}
-					</p>
-				)
-			}
-			{d.estado_stock === "sin_stock" && <p class="stock">Sin stock</p>}
-			{Array.isArray(d.descripcion_corta) && <div class="resumen"><PortableText value={d.descripcion_corta} /></div>}
-			{d.sku && <p class="sku">SKU: {d.sku}</p>}
-		</div>
-		{d.descripcion && <div class="descripcion"><PortableText value={d.descripcion} /></div>}
+		{
+			d.descripcion && (
+				<section class="descripcion">
+					<h2 class="titulo">Descripción</h2>
+					<div class="texto"><PortableText value={d.descripcion} /></div>
+				</section>
+			)
+		}
 	</article>
+	{
+		relacionados.length > 0 && (
+			<section class="relacionados">
+				<h2 class="titulo">Productos relacionados</h2>
+				<ul class="grid">
+					{relacionados.map((p) => <ProductoCard producto={p} mostrarPrecio={ajustes.mostrarPrecios} />)}
+				</ul>
+			</section>
+		)
+	}
 </Base>

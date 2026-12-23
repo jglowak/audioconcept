@@ -4,7 +4,7 @@
  * Si alguna categoría trae `cantidad`, el árbol está reducido a las marcas elegidas y se muestra abierto.
  * En pantallas chicas es un panel que se abre con el botón "Ver filtros" de Listado.astro.
  */
-import logos from "../data/marcas-logos.json";
+import { logoDeMarca } from "../lib/marcas-logos";
 import type { MarcaConConteo, NodoCategoria } from "../lib/filtros-front";
 
 interface Props {
@@ -57,7 +57,6 @@ const arbol = categorias.map((c) => comoNodo(c));
 const reducido = categorias.some((c) => c.cantidad !== undefined);
 // Las páginas limpias se rastrean; las combinaciones con parámetros, no.
 const relDe = (href: string) => (href.includes("?") ? "nofollow" : undefined);
-const logoDe = (slug: string) => (logos as Record<string, string>)[slug];
 ---
 
 <aside class="barra-filtros" id="barra-filtros" aria-label="Filtros del catálogo">
@@ -114,7 +113,7 @@ const logoDe = (slug: string) => (logos as Record<string, string>)[slug];
 				<ul class="lista-marcas">
 					{marcas.map((m) => {
 						const activa = marcasActivas.includes(m.slug);
-						const logo = logoDe(m.slug);
+						const logo = logoDeMarca(m.slug);
 						return (
 							<li data-marca={m.label}>
 								<a href={urlMarca(m.slug)} rel="nofollow" aria-current={activa ? "true" : undefined}>

@@ -1,0 +1,12 @@
+---
+/** Misma URL que el sitio WooCommerce. La lista vive en el navegador del visitante: la completa src/scripts/tienda.ts. */
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Comparar productos" encabezado="Comparar productos" noindex>
+	<div data-lista-pagina="comparar" aria-live="polite"><p>Cargando…</p></div>
+	<template id="lista-vacia">
+		<p>Todavía no elegiste productos para comparar.</p>
+		<p><a class="boton oscuro" href="/productos/">Ver productos</a></p>
+	</template>
+</Base>

@@ -66,6 +66,15 @@ export function buscarCategoria<T extends NodoCategoria>(arbol: T[], slug: strin
 	return undefined;
 }
 
+/** Camino desde la raíz hasta esa categoría: [bafles, columnas]. */
+export function rutaDeCategoria<T extends NodoCategoria>(arbol: T[], slug: string): T[] | undefined {
+	for (const n of arbol) {
+		const resto = n.slug === slug ? [] : rutaDeCategoria((n.children ?? []) as T[], slug);
+		if (resto) return [n, ...resto];
+	}
+	return undefined;
+}
+
 /**
  * Árbol reducido a las categorías con productos, con su cantidad (incluye subcategorías).
  * `porProducto` tiene los slugs de categoría de cada producto.

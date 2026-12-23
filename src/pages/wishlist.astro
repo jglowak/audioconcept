@@ -1,0 +1,12 @@
+---
+/** Misma URL que el sitio WooCommerce. La lista vive en el navegador del visitante: la completa src/scripts/tienda.ts. */
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Lista de deseos" encabezado="Lista de deseos" noindex>
+	<div data-lista-pagina="deseos" aria-live="polite"><p>Cargando…</p></div>
+	<template id="lista-vacia">
+		<p>Todavía no guardaste productos. Tocá el corazón de un producto para agregarlo.</p>
+		<p><a class="boton oscuro" href="/productos/">Ver productos</a></p>
+	</template>
+</Base>
