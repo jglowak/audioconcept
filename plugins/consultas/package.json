@@ -1,0 +1,17 @@
+{
+	"name": "@audioconcept/plugin-consultas",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Formularios de contacto y de consulta por producto: guarda cada consulta y avisa por correo",
+	"type": "module",
+	"main": "src/descriptor.ts",
+	"exports": {
+		".": "./src/descriptor.ts",
+		"./plugin": "./src/index.ts",
+		"./admin": "./src/admin.tsx"
+	},
+	"peerDependencies": {
+		"emdash": ">=1.7.0",
+		"react": "^19.0.0"
+	}
+}

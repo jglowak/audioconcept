@@ -19,6 +19,7 @@
 		"@astrojs/cloudflare": "^14.3.1",
 		"@astrojs/react": "^7.0.0",
 		"@audioconcept/plugin-catalogo": "file:./plugins/catalogo",
+		"@audioconcept/plugin-consultas": "file:./plugins/consultas",
 		"@emdash-cms/cloudflare": "^1.7.0",
 		"@fontsource-variable/raleway": "^5.3.1",
 		"astro": "^7.3.2",

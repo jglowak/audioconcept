@@ -1,0 +1,42 @@
+---
+/** Formulario de consulta: con `producto` es el de la ficha; sin él, el de Contacto. Lo envía src/scripts/tienda.ts. */
+interface Props {
+	producto?: string;
+	pagina?: string;
+}
+const { producto, pagina } = Astro.props;
+const id = producto ? "consulta" : "contacto";
+---
+
+<form class="formulario" method="post" action="/_emdash/api/plugins/consultas/enviar" data-consulta novalidate>
+	{producto && <input type="hidden" name="producto" value={producto} />}
+	{pagina && <input type="hidden" name="pagina" value={pagina} />}
+	<label>
+		Tu nombre
+		<input name="nombre" autocomplete="name" maxlength="400" required aria-describedby={`${id}-nombre`} />
+		<span class="error" id={`${id}-nombre`}></span>
+	</label>
+	<label>
+		Tu correo electrónico
+		<input type="email" name="email" autocomplete="email" maxlength="254" required aria-describedby={`${id}-email`} />
+		<span class="error" id={`${id}-email`}></span>
+	</label>
+	{
+		!producto && (
+			<label>
+				Teléfono
+				<input type="tel" name="telefono" autocomplete="tel" maxlength="60" required aria-describedby={`${id}-telefono`} />
+				<span class="error" id={`${id}-telefono`} />
+			</label>
+		)
+	}
+	<label>
+		{producto ? "Tu consulta" : "Tu mensaje"} (opcional)
+		<textarea name="mensaje" rows="5" maxlength="2000"></textarea>
+	</label>
+	<div class="trampa" aria-hidden="true">
+		<label>No completar <input name="sitio_web" tabindex="-1" autocomplete="off" /></label>
+	</div>
+	<button type="submit" class="boton oscuro">{producto ? "Enviar consulta" : "Enviar"}</button>
+	<p class="estado" role="status"></p>
+</form>

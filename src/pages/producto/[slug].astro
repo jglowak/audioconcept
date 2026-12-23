@@ -2,6 +2,7 @@
 import { decodeSlug, getEmDashEntry, getEntryTerms, getSeoMeta, getSiteSettings } from "emdash";
 import { Image, PortableText } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
+import FormularioConsulta from "../../components/FormularioConsulta.astro";
 import Icono from "../../components/Icono.astro";
 import Migas from "../../components/Migas.astro";
 import ProductoCard from "../../components/ProductoCard.astro";
@@ -157,8 +158,15 @@ const jsonLd = {
 				{Array.isArray(d.descripcion_corta) && <div class="texto resumen"><PortableText value={d.descripcion_corta} /></div>}
 				<div class="consultas">
 					<a class="whatsapp" href={urlWhatsApp(consulta)} rel="noopener"><Icono nombre="whatsapp" size={24} />Consultar por WhatsApp</a>
-					<a class="email" href={mail}><Icono nombre="email" size={24} />Consultar por email</a>
+					<a class="email" href={mail} data-consultar><Icono nombre="email" size={24} />Consultar por email</a>
 				</div>
+				<dialog class="dialogo-consulta" aria-label={`Consulta por ${d.title}`}>
+					<button type="button" class="cerrar" data-cerrar aria-label="Cerrar"><Icono nombre="cerrar" size={24} /></button>
+					<div class="contenido">
+						<p class="titulo">Consulta por {d.title}</p>
+						<FormularioConsulta producto={d.title} pagina={path} />
+					</div>
+				</dialog>
 				<div class="listas">
 					<button type="button" data-lista="comparar" data-slug={entry.id} aria-pressed="false"><Icono nombre="comparar" size={20} />Comparar</button>
 					<button type="button" data-lista="deseos" data-slug={entry.id} aria-pressed="false"><Icono nombre="deseos" size={20} />Lista de deseos</button>

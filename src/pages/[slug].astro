@@ -1,10 +1,9 @@
 ---
 import { getEmDashEntry, getSeoMeta, decodeSlug, getSiteSettings } from "emdash";
 import { PortableText } from "emdash/ui";
+import FormularioConsulta from "../components/FormularioConsulta.astro";
 import GrillaMarcas from "../components/GrillaMarcas.astro";
-import Icono from "../components/Icono.astro";
 import Base from "../layouts/Base.astro";
-import { EMAIL, urlWhatsApp } from "../lib/contacto";
 import { resolveStarterSiteIdentity } from "../utils/site-identity";
 
 const slug = decodeSlug(Astro.params.slug);
@@ -22,7 +21,7 @@ if (!page) {
 	return Astro.rewrite("/404/");
 }
 
-// El contenido viene de WordPress: el formulario de contacto era un shortcode, que acá no existe.
+// El contenido viene de WordPress: el formulario de contacto era un shortcode; acá va el propio.
 const FORMULARIO = /\[contact-form-7\b[^\]]*\]/g;
 const bloques: any[] = Array.isArray(page.data.content) ? page.data.content : [];
 const conFormulario = bloques.some((b) => typeof b.html === "string" && b.html.search(FORMULARIO) >= 0);
@@ -49,13 +48,6 @@ const seo = getSeoMeta(page, {
 	<article class="texto">
 		<PortableText value={contenido} />
 	</article>
-	{
-		conFormulario && (
-			<div class="consultas">
-				<a class="whatsapp" href={urlWhatsApp("Hola, quiero hacer una consulta.")} rel="noopener"><Icono nombre="whatsapp" size={24} />Escribir por WhatsApp</a>
-				<a class="email" href={`mailto:${EMAIL}`}><Icono nombre="email" size={24} />Escribir por email</a>
-			</div>
-		)
-	}
+	{conFormulario && <FormularioConsulta />}
 	{slug === "nosotros" && <GrillaMarcas />}
 </Base>
