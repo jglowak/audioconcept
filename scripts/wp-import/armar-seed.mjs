@@ -28,8 +28,12 @@ const media = (attId) => {
 	if (!a?.url) return null;
 	return { $media: { url: a.url, alt: decodificar(a.alt || a.title || ""), filename: a.url.split("/").pop() } };
 };
-const pt = (html) => {
-	if (!html || !html.trim()) return null;
+// Galerías del editor de WooCommerce ([gallery ids="<base64>"]): el sitio viejo no las muestra;
+// las fotos de la ficha salen de _product_image_gallery. Los otros corchetes son texto real ([Hz], [dB]).
+const sinGalerias = (html) => (html || "").replace(/\[gallery\b[^\]]*\](\s*&nbsp;)?/g, "");
+const pt = (original) => {
+	const html = sinGalerias(original);
+	if (!html.trim()) return null;
 	const blocks = html.includes("<!-- wp:") ? gutenbergToPortableText(html) : htmlToPortableText(html);
 	return blocks.length ? blocks : null;
 };
