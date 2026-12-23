@@ -81,6 +81,12 @@ export async function getTerminosPorProducto(taxonomia: string) {
 	return mapa;
 }
 
+/** Función que da los slugs de categoría de un producto por id. */
+export async function getSlugsDeCategoria() {
+	const mapa = await getTerminosPorProducto("categoria");
+	return (id: string) => (mapa.get(id) ?? []).map((t) => t.slug);
+}
+
 function parseImagen(v: unknown): Producto["imagen"] {
 	if (!v) return null;
 	if (typeof v === "object") return v as Producto["imagen"];

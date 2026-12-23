@@ -3,11 +3,12 @@
  * Listado de productos con barra lateral (categorías y marcas), orden y cantidad por
  * página, paginado en {base}page/{n}/ como WooCommerce. El orden por defecto es el manual.
  */
-import type { Categoria, Producto } from "../lib/catalogo";
+import type { Producto } from "../lib/catalogo";
 import {
 	alternarMarca,
-	type CategoriaConConteo,
 	contarMarcas,
+	filtrarPorMarcas,
+	type NodoCategoria,
 	OPCIONES_POR_PAGINA,
 	paginar,
 	paginasVisibles,
@@ -21,13 +22,12 @@ import ProductoCard from "./ProductoCard.astro";
 
 interface Props {
 	productos: Producto[];
-	/** Árbol para navegar entre categorías (listado general y páginas de categoría). */
-	categorias?: Categoria[];
-	categoriaActual?: string[];
-	/** En una página de marca: sus categorías, como filtro. Reemplaza al árbol y al filtro de marcas. */
-	categoriasDeMarca?: CategoriaConConteo[];
+	/** Árbol de la barra lateral; con `cantidad` si está reducido a las marcas elegidas. */
+	categorias: (NodoCategoria & { cantidad?: number })[];
 	/** Categoría ya aplicada a `productos`. */
 	categoriaElegida?: { slug: string; label: string };
+	/** En una página de marca, su URL: las categorías cuelgan de ella y no hay filtro de marcas. */
+	baseMarca?: string;
 	tituloCategorias?: string;
 	/** URL base del listado, con barra final. Ej: "/productos/" */
 	base: string;
@@ -38,10 +38,9 @@ interface Props {
 
 const {
 	productos,
-	categorias = [],
-	categoriaActual,
-	categoriasDeMarca,
+	categorias,
 	categoriaElegida,
+	baseMarca,
 	tituloCategorias,
 	base,
 	pagina,
@@ -50,28 +49,29 @@ const {
 } = Astro.props;
 
 const pedidos = parseFiltros(Astro.url.searchParams);
-const filtros = categoriasDeMarca
-	? { ...pedidos, marcas: [], categoria: categoriaElegida?.slug ?? "" }
-	: { ...pedidos, categoria: "" };
+const filtros = baseMarca ? { ...pedidos, marcas: [] } : pedidos;
 
-const filtrados = filtros.marcas.length
-	? productos.filter((p) => p.marcas.some((m) => filtros.marcas.includes(m.slug)))
-	: productos;
+const filtrados = filtrarPorMarcas(productos, filtros.marcas);
 const { items, total } = paginar(ordenar(filtrados, filtros.orden, cotizacion), pagina, filtros.porPagina);
 
 // Las marcas elegidas van primero, para que se vean sin desplazar la lista.
-const todasLasMarcas = categoriasDeMarca ? [] : contarMarcas(productos);
+const todasLasMarcas = baseMarca ? [] : contarMarcas(productos);
 const elegida = (m: { slug: string }) => filtros.marcas.includes(m.slug);
 const marcas = [...todasLasMarcas.filter(elegida), ...todasLasMarcas.filter((m) => !elegida(m))];
 
 const urlMarca = (slug: string) => urlListado(base, { ...filtros, marcas: alternarMarca(filtros.marcas, slug) });
-const urlCategoria = (slug: string) => urlListado(base, { ...filtros, categoria: slug });
+// Cambiar de categoría conserva las marcas, el orden y la cantidad por página.
+const urlCategoria = (ruta: string[]) =>
+	urlListado(baseMarca ? `${baseMarca}${ruta.at(-1)}/` : `/categoria-producto/${ruta.join("/")}/`, filtros);
+const sinCategoria = baseMarca ?? "/productos/";
+// En una categoría sin marcas elegidas no hay filtros que mostrar: es una página propia.
+const mostrarCategoria = categoriaElegida && (baseMarca || filtros.marcas.length > 0);
 const activos = [
 	...filtros.marcas.map((slug) => ({
 		label: todasLasMarcas.find((m) => m.slug === slug)?.label ?? slug,
 		quitar: urlMarca(slug),
 	})),
-	...(categoriaElegida ? [{ label: categoriaElegida.label, quitar: urlCategoria("") }] : []),
+	...(mostrarCategoria ? [{ label: categoriaElegida.label, quitar: urlListado(sinCategoria, filtros) }] : []),
 ];
 
 const desde = (pagina - 1) * filtros.porPagina + 1;
@@ -81,13 +81,12 @@ const urlPagina = (n: number) => urlListado(base, filtros, n);
 <div class="catalogo">
 	<BarraFiltros
 		categorias={categorias}
-		categoriaActual={categoriaActual}
 		marcas={marcas}
 		marcasActivas={filtros.marcas}
 		urlMarca={urlMarca}
-		categoriasDeMarca={categoriasDeMarca}
-		categoriaElegida={filtros.categoria}
+		categoriaElegida={categoriaElegida?.slug}
 		urlCategoria={urlCategoria}
+		urlSinCategoria={baseMarca && urlListado(baseMarca, filtros)}
 		tituloCategorias={tituloCategorias}
 	/>
 
@@ -120,7 +119,6 @@ const urlPagina = (n: number) => urlListado(base, filtros, n);
 			</div>
 			<form method="get" action={base} class="ordenar">
 				{filtros.marcas.length > 0 && <input type="hidden" name="filter_marcas" value={filtros.marcas.join(",")} />}
-				{filtros.categoria && <input type="hidden" name="filter_categoria" value={filtros.categoria} />}
 				{filtros.porPagina !== POR_PAGINA && <input type="hidden" name="per_page" value={filtros.porPagina} />}
 				<select name="orderby" aria-label="Ordenar productos" onchange="this.form.submit()">
 					{
@@ -143,7 +141,7 @@ const urlPagina = (n: number) => urlListado(base, filtros, n);
 							{a.label} ✕
 						</a>
 					))}
-					<a href={urlListado(base, { ...filtros, marcas: [], categoria: "" })} rel="nofollow">
+					<a href={urlListado(sinCategoria, { ...filtros, marcas: [] })} rel="nofollow">
 						Limpiar filtros
 					</a>
 				</div>

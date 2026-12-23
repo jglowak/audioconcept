@@ -1,50 +1,72 @@
 ---
-/** Página de marca: productos de la marca en el orden manual por defecto. */
+/**
+ * Página de marca, y de una categoría dentro de la marca, en el orden manual por defecto:
+ *   /marcas/{marca}/ · /marcas/{marca}/{categoria}/ (ambas con page/{n}/)
+ */
 import { decodeSlug, getTerm } from "emdash";
 import Base from "../../../layouts/Base.astro";
 import Listado from "../../../components/Listado.astro";
-import { getAjustes, getCategorias, getProductos, getTerminosPorProducto, setCache } from "../../../lib/catalogo";
-import { buscarCategoria, contarCategorias, parseFiltros, slugsDeRama } from "../../../lib/filtros-front";
-import { parsePagina } from "../../../lib/rutas";
+import { getAjustes, getCategorias, getProductos, getSlugsDeCategoria, setCache } from "../../../lib/catalogo";
+import { buscarCategoria, contarCategorias, filtrarPorCategoria, filtrarPorMarcas } from "../../../lib/filtros-front";
+import { parseRestoMarca } from "../../../lib/rutas";
 import { textoPlano } from "../../../lib/texto";
 
 const slug = decodeSlug(Astro.params.marca);
-const pagina = parsePagina(Astro.params.rest);
+const ruta = parseRestoMarca(Astro.params.rest);
 const marca = slug ? await getTerm("marca", slug) : null;
-if (!marca || pagina === null) return Astro.rewrite("/404/");
+if (!marca || !ruta) return Astro.rewrite("/404/");
 
-const [{ productos, cacheHints }, ajustes, { categorias, cacheHint }, cats] = await Promise.all([
+const { categorias, cacheHint } = await getCategorias();
+const baseMarca = `/marcas/${marca.slug}/`;
+const rutaPagina = ruta.pagina > 1 ? `page/${ruta.pagina}/` : "";
+
+// URL anterior del filtro: ?filter_categoria={slug} → /marcas/{marca}/{slug}/
+const pedida = Astro.url.searchParams.get("filter_categoria");
+if (pedida !== null && !ruta.categoria) {
+	const destino = pedida ? buscarCategoria(categorias, pedida) : undefined;
+	const resto = new URLSearchParams(Astro.url.searchParams);
+	resto.delete("filter_categoria");
+	const query = resto.size ? `?${resto}` : "";
+	return Astro.redirect(`${baseMarca}${destino ? `${destino.slug}/` : ""}${rutaPagina}${query}`, 301);
+}
+
+const elegida = ruta.categoria ? buscarCategoria(categorias, ruta.categoria) : undefined;
+if (ruta.categoria && !elegida) return Astro.rewrite("/404/");
+
+const [{ productos, cacheHints }, ajustes, slugsDe] = await Promise.all([
 	getProductos(),
 	getAjustes(),
-	getCategorias(),
-	getTerminosPorProducto("categoria"),
+	getSlugsDeCategoria(),
 ]);
+const deLaMarca = filtrarPorMarcas(productos, [marca.slug]);
+const visibles = elegida ? filtrarPorCategoria(deLaMarca, elegida, slugsDe) : deLaMarca;
+// La marca se quedó sin productos en esa categoría (puede volver a tenerlos): a la página de la marca.
+if (elegida && visibles.length === 0) return Astro.redirect(baseMarca, 302);
 setCache(Astro, [cacheHint, ...cacheHints]);
-const deLaMarca = productos.filter((p) => p.marcas.some((m) => m.slug === marca.slug));
 
-// Filtro por categoría dentro de la marca: solo las categorías en las que la marca tiene productos.
-const slugsDe = (id: string) => (cats.get(id) ?? []).map((t) => t.slug);
-const categoriasDeLaMarca = contarCategorias(categorias, deLaMarca.map((p) => slugsDe(p.id)));
-const { categoria } = parseFiltros(Astro.url.searchParams);
-const elegida = categoria ? buscarCategoria(categorias, categoria) : undefined;
-const rama = elegida && slugsDeRama(elegida);
-const visibles = rama ? deLaMarca.filter((p) => slugsDe(p.id).some((s) => rama.has(s))) : deLaMarca;
+const base = elegida ? `${baseMarca}${elegida.slug}/` : baseMarca;
+// Si la categoría tiene los mismos productos que la marca, la página que vale para Google es la de la marca.
+const baseCanonica = visibles.length === deLaMarca.length ? baseMarca : base;
+const canonical = new URL(`${baseCanonica}${rutaPagina}`, Astro.site ?? Astro.url).href;
 
-const base = `/marcas/${marca.slug}/`;
-const canonical = new URL(pagina === 1 ? base : `${base}page/${pagina}/`, Astro.site ?? Astro.url).href;
-const descripcion = (marca as { description?: string }).description;
+const titulo = elegida ? `${elegida.label} ${marca.label}` : marca.label;
+const textoMarca = (marca as { description?: string }).description;
+const descripcion = elegida
+	? `${titulo} en Audioconcept: ${visibles.slice(0, 3).map((p) => p.titulo).join(", ")}${visibles.length > 3 ? " y más" : ""}.`
+	: textoMarca && textoPlano(textoMarca).slice(0, 160);
 ---
 
-<Base title={pagina > 1 ? `${marca.label} – Página ${pagina}` : marca.label} description={descripcion ? textoPlano(descripcion).slice(0, 160) : undefined} canonical={canonical}>
-	<h1>{marca.label}</h1>
-	{descripcion && <div class="descripcion-marca" set:html={descripcion} />}
+<Base title={ruta.pagina > 1 ? `${titulo} – Página ${ruta.pagina}` : titulo} description={descripcion || undefined} canonical={canonical}>
+	<h1>{titulo}</h1>
+	{!elegida && textoMarca && <div class="descripcion-marca" set:html={textoMarca} />}
 	<Listado
 		productos={visibles}
-		categoriasDeMarca={categoriasDeLaMarca}
+		categorias={contarCategorias(categorias, deLaMarca.map((p) => slugsDe(p.id)))}
 		categoriaElegida={elegida}
+		baseMarca={baseMarca}
 		tituloCategorias={`Categorías de ${marca.label}`}
 		base={base}
-		pagina={pagina}
+		pagina={ruta.pagina}
 		cotizacion={ajustes.cotizacion}
 		mostrarPrecios={ajustes.mostrarPrecios}
 	/>

@@ -10,6 +10,16 @@ export function parsePagina(rest: string | undefined): number | null {
 	return n >= 1 ? n : null;
 }
 
+/** Resto de una ruta de marca: "", "page/2", "dacs" o "dacs/page/2". */
+export function parseRestoMarca(rest: string | undefined): { categoria: string; pagina: number } | null {
+	const deMarca = parsePagina(rest);
+	if (deMarca !== null) return { categoria: "", pagina: deMarca };
+	const ruta = parseCategoria(rest);
+	return ruta?.segmentos.length === 1 && ruta.segmentos[0] !== "page"
+		? { categoria: ruta.segmentos[0]!, pagina: ruta.pagina }
+		: null;
+}
+
 /** Separa "padre/hija/page/2" en segmentos de categoría y página. */
 export function parseCategoria(path: string | undefined): { segmentos: string[]; pagina: number } | null {
 	const partes = (path ?? "").split("/").filter(Boolean);
