@@ -2,8 +2,8 @@
 /** /categoria-producto/{padre}/{hija}/ (+ /page/{n}/), incluye productos de subcategorías. */
 import Base from "../../layouts/Base.astro";
 import Listado from "../../components/Listado.astro";
-import { type Categoria, getAjustes, getCategorias, getProductos, getTerminosPorProducto, setCache } from "../../lib/catalogo";
-import { slugsDeRama } from "../../lib/filtros-front";
+import { type Categoria, getAjustes, getCategorias, getProductos, getSlugsDeCategoria, setCache } from "../../lib/catalogo";
+import { categoriasParaMarcas, filtrarPorCategoria, parseFiltros } from "../../lib/filtros-front";
 import { parseCategoria } from "../../lib/rutas";
 
 const ruta = parseCategoria(Astro.params.path);
@@ -19,15 +19,15 @@ for (const seg of ruta.segmentos) {
 	if (!termino) return Astro.rewrite("/404/");
 	nivel = termino.children ?? [];
 }
-const slugs = slugsDeRama(termino!);
+const { marcas } = parseFiltros(Astro.url.searchParams);
 
-const [{ productos, cacheHints }, ajustes, cats] = await Promise.all([
+const [{ productos, cacheHints }, ajustes, slugsDe] = await Promise.all([
 	getProductos(),
 	getAjustes(),
-	getTerminosPorProducto("categoria"),
+	getSlugsDeCategoria(),
 ]);
 setCache(Astro, [cacheHint, ...cacheHints]);
-const enCategoria = productos.filter((p) => (cats.get(p.id) ?? []).some((t) => slugs.has(t.slug)));
+const enCategoria = filtrarPorCategoria(productos, termino!, slugsDe);
 
 const base = `/categoria-producto/${ruta.segmentos.join("/")}/`;
 const canonical = new URL(ruta.pagina === 1 ? base : `${base}page/${ruta.pagina}/`, Astro.site ?? Astro.url).href;
@@ -37,8 +37,8 @@ const canonical = new URL(ruta.pagina === 1 ? base : `${base}page/${ruta.pagina}
 	<h1>{termino!.label}</h1>
 	<Listado
 		productos={enCategoria}
-		categorias={categorias}
-		categoriaActual={ruta.segmentos}
+		categorias={categoriasParaMarcas(categorias, productos, marcas, slugsDe)}
+		categoriaElegida={termino}
 		base={base}
 		pagina={ruta.pagina}
 		cotizacion={ajustes.cotizacion}

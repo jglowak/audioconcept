@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { alternarMarca, contarCategorias, contarMarcas, paginar, paginasVisibles, parseFiltros, urlListado } from "../src/lib/filtros-front.ts";
+import { alternarMarca, categoriasParaMarcas, contarCategorias, contarMarcas, paginar, paginasVisibles, parseFiltros, urlListado } from "../src/lib/filtros-front.ts";
+import { parseRestoMarca } from "../src/lib/rutas.ts";
 
 const leer = (qs: string) => parseFiltros(new URLSearchParams(qs));
 
 test("parámetros de WooCommerce; valores inválidos caen al defecto", () => {
-	assert.deepEqual(leer("filter_marcas=bose&orderby=price&per_page=24"), { marcas: ["bose"], categoria: "", orden: "price", porPagina: 24 });
-	assert.deepEqual(leer("orderby=popularity&per_page=1000"), { marcas: [], categoria: "", orden: "menu_order", porPagina: 12 });
+	assert.deepEqual(leer("filter_marcas=bose&orderby=price&per_page=24"), { marcas: ["bose"], orden: "price", porPagina: 24 });
+	assert.deepEqual(leer("orderby=popularity&per_page=1000"), { marcas: [], orden: "menu_order", porPagina: 12 });
 });
 
 test("la URL conserva los filtros y omite los valores por defecto", () => {
@@ -56,4 +57,25 @@ test("categorías de una marca: solo las que tienen productos, sin contar dos ve
 			children: [{ slug: "columnas", label: "Columnas", cantidad: 2, children: [] }],
 		},
 	]);
+});
+
+test("con marcas elegidas, el árbol queda con las categorías donde tienen productos", () => {
+	const arbol = [{ slug: "bafles", label: "Bafles" }, { slug: "video", label: "Video" }];
+	const productos = [
+		{ id: "1", marcas: [{ slug: "kef" }] },
+		{ id: "2", marcas: [{ slug: "sony" }] },
+	];
+	const slugsDe = (id: string) => (id === "1" ? ["bafles"] : ["video"]);
+	assert.equal(categoriasParaMarcas(arbol, productos, [], slugsDe), arbol);
+	assert.deepEqual(categoriasParaMarcas(arbol, productos, ["kef"], slugsDe), [
+		{ slug: "bafles", label: "Bafles", cantidad: 1, children: [] },
+	]);
+});
+
+test("rutas de marca: página, categoría o ambas", () => {
+	assert.deepEqual(parseRestoMarca(undefined), { categoria: "", pagina: 1 });
+	assert.deepEqual(parseRestoMarca("page/2"), { categoria: "", pagina: 2 });
+	assert.deepEqual(parseRestoMarca("dacs"), { categoria: "dacs", pagina: 1 });
+	assert.deepEqual(parseRestoMarca("dacs/page/3"), { categoria: "dacs", pagina: 3 });
+	for (const mala of ["page", "page/0", "dacs/page/x", "hi-fi-stereo/dacs"]) assert.equal(parseRestoMarca(mala), null);
 });
